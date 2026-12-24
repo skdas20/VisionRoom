@@ -1,3 +1,4 @@
+import { movingSky } from './atmosphere.js';
 import * as T from 'three';
 import { branchMaterials,leafCards } from './surface-detail.js';
 import { contactShadows, weatherSurfaces } from './city-finish.js';
@@ -14,32 +15,7 @@ export function landmarkKit(style, seed) {
   const scene = new T.Scene();
   const background = new T.Color(style.sky);
   scene.fog = new T.FogExp2(style.fog,style.density);
-  const skyMaterial = new T.ShaderMaterial({
-    uniforms: {
-      zenith: { value:background },
-      horizon: { value:new T.Color(style.fog) },
-      dusk: { value:new T.Color(0x896d71) },
-    },
-    vertexShader: 'varying vec3 s; void main(){s=position; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
-    fragmentShader: `
-      uniform vec3 zenith,horizon,dusk;
-      varying vec3 s;
-      void main(){
-        vec3 n=normalize(s);
-        float y=max(0.,n.y);
-        vec3 rgb=mix(horizon,zenith,pow(clamp(y*1.86,0.,1.),.57));
-        float warm=pow(max(0.,dot(n,normalize(vec3(-.75,.08,-.64)))),7.);
-        rgb=mix(rgb,dusk,warm*.22*exp(-y*9.));
-        vec2 p=n.xz/(.35+y);
-        float w=sin(dot(p,vec2(16.,11.))+sin(p.x*5.7))*sin(dot(p,vec2(-2.5,19.)));
-        float f=sin(dot(p,vec2(8.,12.))+sin(p.y*7.)*.7)*.28+w*.12;
-        rgb+=vec3(.034,.039,.053)*smoothstep(.09,.32,f)*exp(-abs(y-.22)*4.);
-        gl_FragColor=vec4(rgb,1.);
-        #include <colorspace_fragment>
-      }
-    `,
-    side:T.BackSide,depthWrite:false,
-  });
+  const skyMaterial=movingSky(background,scene.fog.color.clone());
   const sky=new T.Mesh(new T.SphereGeometry(style.skyRadius ?? 240,24,16),skyMaterial);
   sky.position.z=style.skyZ ?? 0;
   scene.add(sky);

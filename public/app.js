@@ -4,7 +4,7 @@ import { stationNames } from './rail-stations.js';
 import { connectCityMap } from './city-map.js';
 
 const districts = [
-  { id: 'ghats', name: 'Prinsep Ghat', label:'The riverfront',icon:'pin',autoWalk:true,story:'Click the banyan beside the path to stand under its branches, or sit on the bench and watch the river.',entry:'Riverside viewpoint',exit:'Pavilion viewpoint' },
+  { id: 'ghats', name: 'Prinsep Ghat', label:'The riverfront',icon:'pin',autoWalk:true,story:'Tap the water to send ripples across the Hooghly, or sit on the bench under the banyan.',entry:'Riverside viewpoint',exit:'Pavilion viewpoint' },
   { id:'mansion',name:'The Rajbari',label:'Courtyard house',icon:'home',autoWalk:true,story:'Walk into the courtyard, then click or tap the teak doors to enter the drawing room, library, or music room.',entry:'Courtyard viewpoint' },
   { id: 'railway', name: 'Circular Railway', label: 'The riverside local', icon: 'rail', autoWalk:true, story: 'Walk up to the open train door and click or tap to board. Visit other platforms from Route stops. After Prinsep Ghat, the train climbs onto a viaduct with open river on the right and moored boats on the left.' },
   { id: 'maidan', name: 'Winter Maidan', label: 'The open fields', icon: 'field', story: 'Take the footpath through thin winter grass and spreading trees. The open field is quiet enough to hear the city in the distance.' },
@@ -61,6 +61,15 @@ const railStatus = document.querySelector('#rail-status');
 const railRoute = document.querySelector('#rail-route');
 const platformChoice = document.querySelector('#rail-platform');
 const routeList = document.querySelector('#rail-stops');
+const phaseButton=document.querySelector('#phase');
+const phases=['Sunset','Dusk','Night'];
+let phase=1;
+phaseButton.addEventListener('click',()=>{
+  phase=(phase+1)%phases.length;
+  phaseButton.querySelector('span').textContent=phases[phase];
+  phaseButton.setAttribute('aria-label','Change time of day, currently '+phases[phase]);
+  city?.setPhase(phase/2);
+});
 const rainButton = document.querySelector('[data-rain]');
 const alight = document.querySelector('#alight');
 const takeHelm = document.querySelector('#take-helm');
@@ -335,6 +344,7 @@ async function openCity(id, route = null, resume = null) {
         },
       }));
       city = await opening;
+      city.setPhase(phase/2);
       status.hidden = true;
     } catch (error) {
       console.error('Could not start the city renderer',error);
@@ -396,6 +406,7 @@ document.addEventListener('click', event => {
 });
 document.querySelector('#close-explorer').addEventListener('click', () => explorer.close());
 explorer.addEventListener('close', () => {
+  if(explorer.open)return;
   joystick.center();
   city?.stop();
   updateSoundScene();
@@ -561,4 +572,22 @@ connectCityMap({
     city?.start();
     updateSoundScene();
   },
+});
+
+const hideControls=document.querySelector('#hide-ui');
+const showControls=document.querySelector('#show-ui');
+function setImmersive(enabled){
+  joystick.center();
+  explorer.classList.toggle('immersive',enabled);
+  showControls.hidden=!enabled;
+  if(explorer.open)(enabled?showControls:hideControls).focus({preventScroll:true});
+}
+hideControls.addEventListener('click',()=>setImmersive(true));
+showControls.addEventListener('click',()=>setImmersive(false));
+explorer.addEventListener('close',()=>{if(!explorer.open)setImmersive(false);});
+window.addEventListener('keydown',event=>{
+  if(!explorer.open||mapDialog.open||event.repeat||event.ctrlKey||event.altKey||event.metaKey)return;
+  if(event.key.toLowerCase()==='h' && !event.target.matches('input,select,textarea')){
+    setImmersive(!explorer.classList.contains('immersive'));
+  }
 });

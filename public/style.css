@@ -77,9 +77,9 @@ body:has(#explorer[open]) { overflow: hidden; }
 .scene-heading h2 { font-size: clamp(28px,5vw,56px); margin-top: 7px; }
 .explorer-top button,.explorer-bottom button { pointer-events: auto; }
 .explorer-actions { display: flex; align-items: center; gap: 7px; padding-left: 9px; }
-@media(max-width: 480px) {
-  .explorer-actions :is([data-sound],[data-rain]) { height: 44px; width: 44px; padding: 0; }
-  .explorer-actions :is([data-sound],[data-rain]) span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+@media(max-width: 900px) {
+  .explorer-actions :is([data-sound],[data-rain],#phase) { height: 44px; width: 44px; padding: 0; }
+  .explorer-actions :is([data-sound],[data-rain],#phase) span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 }
 .icon-button { padding: 0; width: 44px; }
 .explorer-bottom { bottom: 0; background: linear-gradient(transparent,#050a13e8 28%,#050a13); }
@@ -322,7 +322,7 @@ body:has(#explorer[open]) { overflow: hidden; }
   #map-destinations { max-height:200px; }
   .chart-pin { width:31px; height:31px; }
 }
-@media(max-width:480px) {
+@media(max-width:900px) {
   .map-trigger { width:36px; padding-inline:0; }
   .map-trigger span { position:absolute; width:1px; height:1px; clip-path:inset(50%); overflow:hidden; white-space:nowrap; }
 }
@@ -331,3 +331,25 @@ body:has(#explorer[open]) { overflow: hidden; }
   color:#ffdfad; background:#131c25e8; border:1px solid #e3bd8a9c; padding:6px 11px; border-radius:5px;
   pointer-events:none; font-size:13px; box-shadow:0 3px 15px #0005; }
 .babughat-card::before { background-image:url('/art/river.png'); background-size:cover; background-position:78% center; }
+.credit a {color:var(--brass);text-underline-offset:4px}
+.credit a:hover {color:#fff}
+@media(max-width:600px){
+  footer {flex-direction:column;gap:8px}
+  .explorer-actions {gap:3px;padding-left:0}
+  .explorer-actions :is(.sound,#close-explorer) {width:36px;min-width:36px}
+}
+@media(max-width:600px){
+  .scene-heading {min-width:0}
+  .scene-heading .eyebrow {display:none}
+  .scene-heading h2,.drive-active .scene-heading h2 {font-size:clamp(18px,5.3vw,26px);line-height:1.12;margin:5px 4px 0 0;overflow-wrap:anywhere}
+  .explorer-top {padding:12px}
+  .explorer-actions {flex-shrink:0}
+}
+@media(max-width:370px){
+  .explorer-top {flex-direction:column-reverse;gap:6px}
+  .explorer-actions {align-self:flex-end}
+}
+#hide-ui {background:none;border:none;color:var(--brass);text-decoration:underline;text-underline-offset:3px;font:inherit;padding:3px 5px}
+.immersive :is(.explorer-bottom,.explorer-top,.movement-pad,.object-focus) {display:none}
+#show-ui {position:absolute;right:14px;bottom:14px;background:#0a1019aa;opacity:.58}
+#show-ui:hover,#show-ui:focus-visible {opacity:1}

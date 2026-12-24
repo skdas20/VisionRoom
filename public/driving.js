@@ -1,3 +1,4 @@
+import { sunset } from './atmosphere.js';
 import * as T from 'three';
 import { endZ, roadAngle, roadChapter, roadPosition, roadX, roadY, startZ, stops } from './bypass-road.js';
 import { badgeMaterial, beveledTrim, consoleSurface, curvedPanel, makeM4Materials } from './m4-trim.js';
@@ -72,7 +73,7 @@ function makeM4(scene) {
   const bonnetTrim=make(0x172c38,{roughness:.29,metalness:.65});
   const mirrorProfile=[[-.133,-.031],[-.137,.017],[-.100,.063],[.115,.062],[.139,.017],[.115,-.040],[-.085,-.050]];
   const blue=new T.MeshBasicMaterial({color:0x5e8ab9});
-  const red=new T.MeshBasicMaterial({color:0xcf453f});
+  const red=new T.MeshBasicMaterial({color:0xcf453f,toneMapped:false});
   const mRed=make(0xb80f22,{roughness:.47,metalness:.09});
   const headlight=new T.MeshBasicMaterial({color:0xf2e8d6});
   const blackGlass=make(0x122029,{roughness:.28,metalness:.47,side:T.DoubleSide});
@@ -493,7 +494,7 @@ function makeM4(scene) {
     return enabled && wiperPhase<previous;
   }
 
-  return {car,inside,cabinCover,wheel,wheels,drawDisplay,updateWipers,renderMirror,touchParts,
+  return {brakeLights:red,car,inside,cabinCover,wheel,wheels,drawDisplay,updateWipers,renderMirror,touchParts,
     toggleDisplay(){showVehicle=!showVehicle;return showVehicle;}};
 
 }
@@ -552,6 +553,7 @@ export function createDrive(scene) {
     model.car.add(lamp,lamp.target);
     return lamp;
   });
+  let suspension=0;
   let z=startZ, lane=-7.41, speed=0, steering=0, wheelSpin=0, lookX=0, lookY=0;
   let automatic=false, chase=false, cabin=false, wipers=true, parked=null, stopping=false, active=false, lastKey='';
   function resetView(){lookX=lookY=0;}
@@ -587,6 +589,7 @@ export function createDrive(scene) {
     const throttle=automatic ? T.MathUtils.clamp((targetAutomatic-speed)*.61,-1,1) : input.throttle;
     const friction=.72+Math.abs(speed)*.043, closing=z-endZ;
     if(closing<2.4 && throttle>=0) {stopping=true;automatic=false;}
+    const previousSpeed=speed;
     if(stopping) speed=Math.max(0,speed-dt*15.0);
     else if(throttle>0) speed+=dt*(throttle*4.85-friction);
     else if(throttle<0) speed+=dt*(speed>.05 ? throttle*9.8 : throttle*3.8);
@@ -602,7 +605,10 @@ export function createDrive(scene) {
     const bikeYaw=roadAngle(z)-steering*Math.min(Math.abs(speed)*.017,.20);
     const pitch=Math.atan2(roadY(z-.5)-roadY(z+.5),1);
     model.car.position.set(...roadPosition(z,lane));
-    model.car.rotation.set(pitch,bikeYaw,steering*Math.min(Math.abs(speed)*.0021,.039),'YXZ');
+    const acceleration=(speed-previousSpeed)/Math.max(.001,dt);
+    suspension=T.MathUtils.lerp(suspension,T.MathUtils.clamp(acceleration*.002,-.018,.012),1-Math.exp(-dt*6));
+    model.brakeLights.color.setHex(stopping||acceleration<-2.7?0xff3422:0x9f2520);
+    model.car.rotation.set(pitch+suspension,bikeYaw,steering*Math.min(Math.abs(speed)*.0021,.039),'YXZ');
     model.car.updateMatrixWorld(true);
     model.wheel.rotation.z=-steering*.69;
     wheelSpin-=speed*dt/.335;
@@ -619,7 +625,10 @@ export function createDrive(scene) {
     model.inside.visible=!chase;
     model.cabinCover.visible=chase;
     if(model.updateWipers(dt,time,wet,wipers&&raining) && !chase) wipe?.();
-    for(const l of lamps) l.intensity=wet>0.1 ? 151 : 108;
+    for(const l of lamps){
+      l.intensity=70+76*sunset.value+43*wet;
+      l.target.position.x=l.position.x*1.34+steering*3.2;
+    }
     const kmh=Math.round(Math.abs(speed)*3.6);
     model.drawDisplay(kmh,automatic?'AUTO':speed<0?'R':'D',wipers&&raining,z);
     if(chase){

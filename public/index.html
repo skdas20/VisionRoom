@@ -3,8 +3,28 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="description" content="Explore a reimagined winter Kolkata in an interactive 3D city.">
-  <title>Kolkata Afterlight</title>
+  <meta name="description" content="Explore Kolkata in interactive 3D. Walk through Maidan, ride the Circular Railway, cruise the Hooghly and drive the Maa Flyover in a reimagined winter city.">
+  <title>Kolkata Afterlight | Interactive 3D Kolkata City Tour</title>
+  <meta name="author" content="Sumit Kumar Das">
+  <link rel="canonical" href="https://kolkata-afterlight.vercel.app/">
+  <meta property="og:title" content="Kolkata Afterlight · Explore Kolkata in 3D">
+  <meta property="og:type" content="website">
+  <meta property="og:url" content="https://kolkata-afterlight.vercel.app/">
+  <meta property="og:description" content="Explore 14 places in a reimagined winter Kolkata by foot, boat, train and car.">
+  <meta property="og:image" content="https://kolkata-afterlight.vercel.app/art/river.png">
+  <meta name="twitter:card" content="summary_large_image">
+  <script type="application/ld+json">
+  {
+    "@context":"https://schema.org",
+    "@type":"WebApplication",
+    "name":"Kolkata Afterlight",
+    "url":"https://kolkata-afterlight.vercel.app/",
+    "applicationCategory":"EntertainmentApplication",
+    "operatingSystem":"Web browser",
+    "description":"An interactive 3D tour of a reimagined Kolkata, West Bengal, India.",
+    "author":{"@type":"Person","name":"Sumit Kumar Das","sameAs":["https://github.com/skdas20","https://www.linkedin.com/in/sumitkumardas-ai/"]}
+  }
+  </script>
   <link rel="stylesheet" href="/style.css">
   <script type="importmap">{"imports":{"three":"/vendor/three.module.js","three/addons/controls/OrbitControls.js":"/vendor/OrbitControls.js"}}</script>
   <script type="module" src="/app.js"></script>
@@ -61,18 +81,19 @@
     <section class="districts page-width" id="districts" aria-labelledby="district-title">
       <div class="district-header">
         <div><p class="eyebrow"><span></span> THE CITY AT DUSK</p><h2 id="district-title">Explore the districts</h2></div>
-        <p>Explore on foot, by local train, or from the water.</p>
+        <p>Walk the Maidan, ride the Circular Railway, drive the Maa Flyover or see Howrah Bridge from the Hooghly.</p>
       </div>
       <div class="district-grid" id="district-grid"></div>
     </section>
   </main>
-  <footer class="page-width"><span>Kolkata Afterlight</span><span>A reimagined city on the Hooghly</span></footer>
+  <footer class="page-width"><span>Kolkata Afterlight</span><span class="credit">Created by <a href="https://www.linkedin.com/in/sumitkumardas-ai/" rel="author">Sumit Kumar Das</a> · <a href="https://github.com/skdas20">GitHub</a></span></footer>
   <dialog id="explorer" aria-labelledby="scene-title">
     <div id="viewport"><div class="scene-loading" role="status" id="scene-status">Entering the city…</div></div>
     <div class="explorer-top">
       <div class="scene-heading"><p class="eyebrow"><span></span> KOLKATA AFTERLIGHT</p><h2 id="scene-title">Prinsep Ghat</h2></div>
       <div class="explorer-actions">
         <button class="outline sound map-trigger" data-map-open aria-haspopup="dialog" aria-keyshortcuts="M" type="button"><svg aria-hidden="true"><use href="#compass"/></svg><span>City map</span></button>
+        <button id="phase" class="outline sound" type="button" aria-label="Change time of day, currently Dusk"><svg aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="5"/><path d="M12 2v3m0 14v3M2 12h3m14 0h3M5 5l2 2m10 10 2 2M5 19l2-2M17 7l2-2"/></svg><span>Dusk</span></button>
         <button data-rain class="outline sound" type="button" aria-pressed="false"><svg aria-hidden="true"><use href="#rain"/></svg><span>Rain off</span></button>
         <button data-sound class="outline sound" type="button" aria-pressed="false"><svg><use href="#mute"/></svg><span>Sound off</span></button>
         <button id="close-explorer" class="outline icon-button" aria-label="Close 3D explorer"><svg><use href="#close"/></svg></button>
@@ -139,7 +160,7 @@
         <label class="rail-platform-label" for="rail-platform">Visit a platform <select id="rail-platform"></select></label>
         <ol id="rail-stops" aria-label="Stations on this ride"></ol>
       </details>
-      <p class="scene-hint" id="scene-hint">Drag to look around · Scroll or pinch to zoom</p>
+      <div class="scene-hint"><span id="scene-hint">Drag to look around · Scroll or pinch to zoom</span> <button type="button" id="hide-ui" aria-keyshortcuts="H">Hide controls</button></div>
       <section class="tour-controls" id="tour-controls" aria-label="Boat tour controls" hidden>
         <div class="tour-timeline">
           <label for="tour-progress" id="tour-chapter">Leaving Prinsep Ghat</label>
@@ -161,6 +182,7 @@
       </section>
       <p class="interaction-note" id="interaction-note" role="status" hidden></p>
     </div>
+    <button type="button" id="show-ui" class="outline" aria-keyshortcuts="H" hidden>Show controls</button>
     <div class="movement-pad" hidden>
       <button type="button" class="joystick" aria-label="Walking joystick" aria-describedby="scene-hint">
         <span class="joystick-knob" aria-hidden="true"></span>

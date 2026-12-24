@@ -1,0 +1,3 @@
+User-agent: *
+Allow: /
+Sitemap: https://kolkata-afterlight.vercel.app/sitemap.xml

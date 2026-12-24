@@ -1,3 +1,4 @@
+import { wind } from './atmosphere.js';
 import * as T from 'three';
 
 const textures = new Map();
@@ -59,9 +60,9 @@ const leafMaterials=new Map();
 export function branchMaterials(species='banyan') {
   if (!leafMaterials.has(species)) {
     const map=textureAsset(species);
-    leafMaterials.set(species,leafPalettes[species].map(color=>new T.MeshStandardMaterial({
+    leafMaterials.set(species,leafPalettes[species].map(color=>wind(new T.MeshStandardMaterial({
       color,map,alphaTest:.46,side:T.DoubleSide,roughness:.82,metalness:0,
-    })));
+    }))));
   }
   return leafMaterials.get(species);
 }

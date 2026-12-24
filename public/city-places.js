@@ -1,3 +1,4 @@
+import { sunset } from './atmosphere.js';
 import * as T from 'three';
 import { branchMaterials, leafCards, photoMaps } from './surface-detail.js';
 
@@ -29,10 +30,25 @@ export function addChowringhee(k) {
   const glass=material(0x7cabc0,{metalness:.25,roughness:.13,transparent:true,opacity:.165,depthWrite:false});
   const façade=[0x2b4858,0x385866,0x42616c,0x546b77].map(color=>material(color,{metalness:.35,roughness:.25}));
   const lit=[0x797b72,0xb49775,0xa2a197].map(color=>material(color,{emissive:color,emissiveIntensity:.34,roughness:.51}));
+  [...lit,...façade].forEach(windowFinish);
   const light=new T.MeshBasicMaterial({color:0xffd7ad});
   const {z,y}=balcony;
   box(concrete,147,3,z,20,6,23);
   bounds(147,z,20,23);
+  // Recessed lobby glazing, brass fins and the porte-cochère.
+  for(let i=-5;i<=5;i++){
+    const x=145+i*1.92;
+    box(i%3===0?lit[1]:façade[2],x,2.65,z+11.58,1.86,4.98,.095);
+    box(brass,x-.95,2.74,z+11.7,.074,5.24,.31);
+    box(rails,x,3.84,z+11.73,1.92,.083,.09);
+    box(light,x,5.29,z+11.91,1.79,.035,.04);
+  }
+  box(rails,145,4.33,z+13.25,10.7,.22,3.35);
+  for(const x of [140.1,149.9]){
+    cylinder(brass,x,2.12,z+14.57,.17,4.24);
+    registerLight(x,3.95,z+14,19,0xffcd8d);
+  }
+  label('THE 42',145,4.38,z+14.96,2.55,.52);
   box(façade[0],145,58,z,21,112,22.5);
   for(let storey=0;storey<37;storey++) {
     const yy=6.5+storey*2.87;
@@ -191,12 +207,19 @@ export function addChowringhee(k) {
   box(rug,146.74,y+.08,-5.19,5.94,.03,7.85);
   box(brass,141.16,y+3.63,-2.1,.075,1.24,.075);
   cylinder(brass,141.16,y+2.89,-2.1,.91,.09);
+  const pendantGlass=new T.MeshStandardMaterial({color:0xeadaca,emissive:0xffbd74,emissiveIntensity:2,roughness:.29});
+  const pendants=[];
+  const shade=new T.SphereGeometry(1,20,12);
   for(const dx of [-.57,-.29,0,.29,.57]) {
     const yy=y+2.78-Math.cos(dx*4.5)*.28;
     beam(brass,[141.16,y+2.91,-2.1],[141.16+dx,yy,-2.1],.017);
-    sphere(light,141.16+dx,yy,-2.1,.106,.186,.106);
+    const bulb=mesh(shade,pendantGlass,141.16+dx,yy,-2.1);
+    bulb.scale.set(.106,.186,.106);
+    bulb.userData={part:'pendant',title:'Adjust pendant lighting'};
+    pendants.push(bulb);
   }
-  registerLight(141.16,y+2.55,-2.1,56,0xffd4a8);
+  let brightness=0;
+  const pendant=registerLight(141.16,y+2.55,-2.1,56,0xffd4a8);
   registerLight(149.39,y+2.91,2.45,45,0xffe1c2);
   registerLight(149.77,y+2.92,-5.05,43,0xffd3aa);
   for(const xx of [145.5,149.8,153.3]) {
@@ -270,7 +293,13 @@ export function addChowringhee(k) {
   attach(velvet,.32,-2.59,0,.14,.67,1.84);
 
   return {
-    parts:[seat,tv,remote],
+    parts:[seat,tv,remote,...pendants],
+    togglePendant(){
+      brightness=(brightness+1)%3;
+      pendant.intensity=[56,14,0][brightness];
+      pendantGlass.emissiveIntensity=[2,.55,0][brightness];
+      return ['Pendant lights on.','Pendant lights dimmed.','Pendant lights off.'][brightness];
+    },
     toggleTV() {
       tvOn=!tvOn;
       tv.material=tvOn?tvPicture:tvGlass;
@@ -278,7 +307,12 @@ export function addChowringhee(k) {
     },
     stand:[136.03,y+1.72,swingZ,-.95,-.2,-.32],
     sit:[swingX,y+1.30,swingZ,-.92,-.39,-.53],
-    animate(t,seated){swing.rotation.z=Math.sin(t*1.25)*(seated?.087:.029);},
+    animate(t,seated){
+      swing.rotation.z=Math.sin(t*1.25)*(seated?.087:.029);
+      lit.forEach((mat,i)=>{
+        mat.emissiveIntensity=.13+sunset.value*(.48+i*.16);
+      });
+    },
     walk(nx,nz,level) {
       if(nx<volume[0]||nx>volume[1]||nz<volume[2]||nz>volume[3]) return false;
       const inStairwell=nz>stairTop && nz<stairFoot;
@@ -486,5 +520,42 @@ export function addFloatel(k) {
       if(level>5) return 6.19;
       return 3.02-.96*T.MathUtils.clamp((nx+4.86)/7.65,0,1);
     },
+  };
+}
+
+// Project a recessed room onto each pane. The reveal moves with the
+// viewer, while curtains and frames stay attached to the glass.
+function windowFinish(mat){
+  mat.onBeforeCompile=shader=>{
+    const vary='varying vec2 paneUV; varying vec3 paneEye; varying float unitSeed;\n';
+    shader.vertexShader=vary+shader.vertexShader.replace('#include <project_vertex>',`
+      #include <project_vertex>
+      paneUV=uv;
+      paneEye=vec3(0.,0.,1.);
+      unitSeed=.5;
+      #ifdef USE_INSTANCING
+        vec3 center=instanceMatrix[3].xyz;
+        vec3 eye=cameraPosition-center;
+        paneEye=length(instanceMatrix[0].xyz)>length(instanceMatrix[2].xyz)?eye:eye.zyx;
+        unitSeed=fract(dot(center,vec3(.173,.317,.712)));
+      #endif
+    `);
+    shader.fragmentShader=vary+shader.fragmentShader.replace('#include <emissivemap_fragment>',`
+      #include <emissivemap_fragment>
+      vec2 q=paneUV-.5;
+      vec2 depth=q-.18*paneEye.xy/max(abs(paneEye.z),1.);
+      float rear=1.-smoothstep(.43,.46,max(abs(depth.x),abs(depth.y)));
+      float curtain=smoothstep(.24+.18*unitSeed,.27+.18*unitSeed,abs(q.x));
+      float pleat=.57+.18*sin(q.x*119.);
+      float rail=1.-smoothstep(.003,.014,abs(q.x-.12));
+      float shade=mix(.44+.28*unitSeed,.94,rear);
+      shade=mix(shade,pleat,curtain);
+      shade*=1.-.86*max(rail,smoothstep(.467,.492,max(abs(q.x),abs(q.y))));
+      shade*=1.-.28*smoothstep(.16,.23,-q.y);
+      diffuseColor.rgb*=shade;
+      totalEmissiveRadiance*=shade;
+      float glint=pow(1.-abs(normalize(paneEye).z),3.);
+      totalEmissiveRadiance+=vec3(.045,.074,.118)*glint*shade;
+    `);
   };
 }

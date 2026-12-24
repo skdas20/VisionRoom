@@ -1,3 +1,4 @@
+import { kites, movingSky, illuminate, sunset, wind } from './atmosphere.js';
 import * as T from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { makeTrain } from './rail.js';
@@ -15,7 +16,7 @@ import { addChowringhee,addFloatel,cityPlaceViews } from './city-places.js';
 
 const views = {
   ...cityPlaceViews,
-  ghats:{eye:[-1,2.64,-36],target:[13,4.7,-8],walk:[4.50,1.72,-1.66,.28,-.96,.13],
+  ghats:{eye:[-1,2.64,-36],target:[13,4.7,-8],walk:[-1.64,1.72,-1.66,-.60,-.80,.085],
     inside:{eye:[-2.14,2.2,13],target:[-39,4.6,-37],walk:[-.58,1.72,9,-.51,-.85,.035]}},
   babughat:{eye:[.1,2.95,-44],target:[8.33,3.28,-56],walk:[.95,1.72,-44,.47,-.88,.025]},
   mansion: {
@@ -60,6 +61,7 @@ export function createCity(container, {
   const rain=makeRain();
   let exposure=1.20;
   const clearFog=new WeakMap();
+  let phase=.5;
   let rainy=false, wetness=0, railStop='prinsep';
   let worldData, train, landmark = null;
   const activeScene = () => landmark?.scene ?? world;
@@ -274,6 +276,13 @@ export function createCity(container, {
         setPose(seatedAt?garden.sit:garden.stand);
         focusObject(null);
         onPart?.(part,seatedAt?'On the bench. Move to stand up.':'Under the banyan. Look back at the bench to sit.');
+      } else if(part==='pendant' && location==='tower'){
+        onPart?.(part,worldData.tower.togglePendant());
+      } else if(part==='field-bench' && object){
+        const {x,z}=object.position;
+        seatedAt={stand:[x+.26,1.7,z+.92,.28,.96]};
+        setPose([x,1.17,z,.28,.96,.05]);
+        onPart?.(part,'Seated on the Maidan. Move to stand up.');
       } else if(part==='duplex-tv' && location==='tower' && indoors===true) {
         const enabled=worldData.tower.toggleTV();
         onPart?.(part,enabled?'The living-room TV is on.':'The living-room TV is off.',enabled);
@@ -354,6 +363,7 @@ export function createCity(container, {
     if(passenger)return train.parts;
     if(!walking)return [];
     if(landmark?.museum)return [...landmark.museum.parts,...(rainGarden()?.parts ?? [])];
+    if(location==='maidan')return worldData.benches;
     if(location==='ghats')return rainGarden()?.parts ?? [];
     if(location==='mansion')return worldData.rajbari.parts;
     if(location==='railway'&&train.currentStop?.id===railStop&&train.doorsOpen)return train.boardingParts;
@@ -390,6 +400,12 @@ export function createCity(container, {
     if(object){
       focusObject(null);
       inspectPart(object.userData.part,object);
+    } else if(!landmark && !passenger && !indoors && (tour || ['ghats','babughat'].includes(location))){
+      const rect=canvas.getBoundingClientRect();
+      mouse.set(2*(event.clientX-rect.left)/rect.width-1,1-2*(event.clientY-rect.top)/rect.height);
+      ray.setFromCamera(mouse,camera);
+      const hit=ray.ray.intersectPlane(new T.Plane(up,.39),new T.Vector3());
+      if(hit && hit.x<-5 && hit.x>-124 && hit.distanceTo(camera.position)<85) worldData.ripple(hit.x,hit.z);
     }
   });
   canvas.addEventListener('pointermove',event=>{
@@ -426,7 +442,7 @@ export function createCity(container, {
     if(seatedAt) {
       if(!ahead && !across) return;
       setPose(seatedAt.stand);
-      const part=seatedAt===rainGarden()?'rain-bench':location==='tower'?'balcony-swing':'floatel-seat';
+      const part=location==='maidan'?'field-bench':seatedAt===rainGarden()?'rain-bench':location==='tower'?'balcony-swing':'floatel-seat';
       seatedAt=null;
       onPart?.(part,'Standing.',false);
     }
@@ -638,6 +654,7 @@ export function createCity(container, {
     exposure+=(exposureTarget-exposure)*(1-Math.exp(-dt*1.6));
     renderer.toneMappingExposure=exposure;
     if(!landmark) worldData.setRain(wetness,shower);
+    illuminate(activeWorld,elapsed,wetness,phase,dt);
     if(driving()) landmark.drive.renderMirror(renderer,elapsed,frameTime);
     renderer.render(activeWorld,camera);
     if (active) frame = requestAnimationFrame(draw);
@@ -656,6 +673,7 @@ export function createCity(container, {
   }
 
   return {
+    setPhase(value){phase=value;},
     jump,
     setWalk,
     beginTour(kind,onProgress) {
@@ -818,25 +836,7 @@ function buildCity(scene) {
     return material(c, { map: texture });
   }
 
-  const sky = new T.ShaderMaterial({
-    vertexShader: 'varying vec3 v; void main(){v=position; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
-    fragmentShader: `varying vec3 v; void main(){
-      vec3 n=normalize(v);
-      float h=pow(clamp(n.y+.09,0.,1.),.62);
-      vec3 c=mix(vec3(.28,.345,.44),vec3(.061,.105,.205),h);
-      c+=vec3(.18,.083,.033)*pow(max(0.,dot(n,normalize(vec3(-1.,.04,-.42)))),10.)*exp(-abs(n.y-.025)*7.);
-      vec2 p=n.xz/(.29+max(0.,n.y));
-      float cloud=smoothstep(.08,.72,
-        sin(dot(p,vec2(5.2,8.6))+sin(p.x*9.)*.57)*.44+
-        sin(dot(p,vec2(16.6,-7.9)))*.28+sin(dot(p,vec2(28.4,42.2)))*.14+
-        sin(dot(p,vec2(67.1,58.6)))*.075);
-      c+=mix(vec3(.055,.058,.068),vec3(.13,.079,.051),max(0.,-n.x)*.8)
-        *cloud*exp(-abs(n.y-.16)*6.);
-      c=mix(c,vec3(.34,.365,.405),.2*exp(-abs(n.y)*24.));
-      gl_FragColor=vec4(c,1.);
-    }`,
-    side: T.BackSide, depthWrite: false,
-  });
+  const sky=movingSky(new T.Color(0x142b50),scene.fog.color.clone());
   mesh(new T.SphereGeometry(410, 24, 16), sky, 0, 0, 0);
   sphere(moon,-135,50,-225,1.8,1.8,1.8);
   scene.add(new T.HemisphereLight(0xb2c8e3, 0x59483b, 1.58));
@@ -919,7 +919,9 @@ function buildCity(scene) {
   });
   scene.add(glows);
   function registerLight(x,y,z,intensity,color=0xffaa62) {
-    lightPositions.push({position:new T.Vector3(x,y,z),intensity,color,distance:0});
+    const source={position:new T.Vector3(x,y,z),intensity,color,distance:0};
+    lightPositions.push(source);
+    return source;
   }
   function lightNear(cameraPosition) {
     for (const source of lightPositions) source.distance=source.position.distanceToSquared(cameraPosition);
@@ -997,6 +999,7 @@ function buildCity(scene) {
     sphere(bulb,x,6.42,bridgeZ+3.5,.16,.069,.12);
     registerLight(x,6.04,bridgeZ+3.45,47);
   }
+  const fly=kites(scene);
   const animateTraffic = bridgeTraffic(scene,bridgeZ);
   for (const bank of [-122.5,-5.9]) {
     box(stone,bank,2.96,bridgeZ,4.89,6.7,12.4);
@@ -1014,7 +1017,12 @@ function buildCity(scene) {
       beam(iron,[x,7.7,z],[xx,yy,z],.39);
       beam(iron,[x,y,z],[xx,7.7,z],.35);
       beam(iron,[x,7.7,z],[x,y,z],.57);
-      if (i%2===0) beam(iron,[x,y,z-4.5],[x,y,z+4.5],.33);
+      if(z<bridgeZ){
+        const far=bridgeZ+4.8;
+        beam(iron,[x,y,z],[x,y,far],.33);
+        beam(deckMetal,[x,y,z],[xx,yy,far],.155);
+        beam(deckMetal,[x,y,far],[xx,yy,z],.155);
+      }
       const mx=(x+xx)*.5;
       const my=(y+yy)*.5;
       beam(iron,[mx,7.9,z],[mx,my,z],.19);
@@ -1071,6 +1079,18 @@ function buildCity(scene) {
     if (Math.abs(z-65)>7 && Math.abs(x-118)>3 && !nearPavilion) tree(x,z,.55+rng()*.83);
   }
   for(const [x,z] of [[48,47],[82,50],[90,12],[53,-33],[91,-34],[83,72],[58,77],[6,25]]) tree(x,z,1.05);
+  // A worn path with uneven verges follows the gap between grass clumps.
+  const fieldPath=z=>118+Math.sin((z-20)*.054)*2.8+Math.cos(z*.081)*.46;
+  const footpath=new T.PlaneGeometry(1,127,4,254);
+  const pathPoints=footpath.attributes.position;
+  for(let i=0;i<pathPoints.count;i++){
+    const z=-pathPoints.getY(i);
+    const width=1.72+.12*Math.sin(z*.62)+.065*Math.cos(z*5.);
+    pathPoints.setX(i,fieldPath(z)+width*pathPoints.getX(i));
+  }
+  const soil=repeated(0x987962,grassMap,1,72);
+  weather.add(soil,.82);
+  mesh(footpath,soil,0,.042,0).rotation.x=-Math.PI/2;
   const blades=new T.BufferGeometry();
   const tufts=[];
   for(let i=0;i<6;i++) {
@@ -1080,16 +1100,31 @@ function buildCity(scene) {
   }
   blades.setAttribute('position',new T.Float32BufferAttribute(tufts,3));
   blades.computeVertexNormals();
-  const fieldGrass=[0x726342,0x605c3d,0x817655,0x565a3d,0x8e8058].map(color=>material(color,{side:T.DoubleSide}));
+  const fieldGrass=[0x726342,0x605c3d,0x817655,0x565a3d,0x8e8058].map(color=>wind(material(color,{side:T.DoubleSide})));
   for (let i=0;i<3550;i++) {
     const x=96+rng()*45,z=-65+rng()*129;
-    const path=118+Math.sin((z-20)*.054)*2.8+Math.cos(z*.081)*.46;
+    const path=fieldPath(z);
     if (Math.abs(x-path)<.96 || Math.abs(z+18)<4.4 || Math.sin(x*.40+Math.cos(z*.17)*3)*Math.cos(z*.28)>.43) continue;
     stamp(blades,fieldGrass[i%5],x,.028,z,.57+rng()*.72,.14+rng()*.41,.56+rng()*.71,0,rng()*6.28);
   }
+  // A separate seed keeps the layout of other districts unchanged.
+  let seedGrass=398;
+  const randomGrass=()=>((seedGrass=Math.imul(seedGrass,16807)>>>0)/4294967296);
+  for(let i=0;i<5900;i++){
+    const z=randomGrass()*58+4;
+    const x=fieldPath(z)+(i%2?1:-1)*(.79+randomGrass()**2*5.6);
+    stamp(blades,fieldGrass[i%5],x,.031,z,.72,.13+randomGrass()*.54,.82,0,randomGrass()*6.28);
+  }
   for (const [x,z] of [[114,58],[123,32],[114,4],[122,-33],[117,-55]]) lamp(x,z,0,z===32);
+  const benches=[];
   for(const [x,z] of [[111,47],[125,19],[115,-37]]) {
-    box(timber,x,.47,z,1.84,.09,.48,.28);
+    const seat=mesh(boxGeo,timber,x,.47,z);
+    seat.scale.set(1.84,.09,.48);
+    seat.rotation.y=.28;
+    seat.userData={part:'field-bench',title:'Sit on the Maidan bench'};
+    benches.push(seat);
+    for(const height of [.74,.92]) box(timber,x-.072,height,z-.25,1.84,.145,.052,.28);
+    for(const offset of [-.65,.65]) box(iron,x+offset-.072,.70,z-.25-offset*.287,.045,.63,.055,.28);
     for(const offset of [-.65,.65]) box(iron,x+offset,.25,z,.09,.44,.41,.28);
   }
   label('THE MAIDAN',122,2.15,57,3.25,.65);
@@ -1443,6 +1478,7 @@ function buildCity(scene) {
     tower.animate(seconds,onSwing);
     water.uniforms.uTime.value=seconds;
     train.animate(dt,seconds);
+    fly(seconds);
     animateTraffic(seconds);
     rajbari.animate(seconds,dt);
     for(const [i,{boat,x,z,angle}] of boats.entries()) {
@@ -1452,7 +1488,8 @@ function buildCity(scene) {
   }
   groundContact.attach(scene);
   return {
-    animate, solid, train, weather, lightNear, tower, floatel, rajbari, rainGarden, ghatCovered, stationCovered, boats:riverBoats,
+    ripple(x,z){water.uniforms.ripple.value.set(x,z,water.uniforms.uTime.value);},
+    benches, animate, solid, train, weather, lightNear, tower, floatel, rajbari, rainGarden, ghatCovered, stationCovered, boats:riverBoats,
     setRain(amount,shower) {
       water.uniforms.uRain.value=shower;
       train.setRain(amount);
@@ -1512,6 +1549,8 @@ function lightMap() {
 function makeWater() {
   return new T.ShaderMaterial({
     uniforms: {
+      sunset,
+      ripple:{value:new T.Vector3(0,0,-10)},
       uTime: { value: 0 },
       uBoat: { value: new T.Vector2() },
       uHeading: { value: new T.Vector2(0,-1) },
@@ -1523,6 +1562,8 @@ function makeWater() {
       void main(){vec4 p=modelMatrix*vec4(position,1.);vPoint=p.xyz;gl_Position=projectionMatrix*viewMatrix*p;}
     `,
     fragmentShader: `
+      uniform vec3 ripple;
+      uniform float sunset;
       uniform float uTime;
       uniform vec2 uBoat;
       uniform vec2 uHeading;
@@ -1572,8 +1613,31 @@ function makeWater() {
           reflection+=lightStreak(bank-p,view,1.4)*step(abs(bank.y),137.);
           reflection+=lightStreak(bridge-p,view,2.5)*step(-125.,bridge.x)*step(bridge.x,4.)*.47;
         }
+        // Trace the reflected ray to the near truss. Small waves break
+        // the silhouette into the same moving bands as the lamp reflections.
+        if(reflected.z<-.04 && p.y>-73.){
+          float reach=(-73.-p.y)/reflected.z;
+          vec2 truss=vec2(p.x,vPoint.y)+reach*reflected.xy;
+          float span=abs(truss.x+62.);
+          float height=15.+14.*pow(min(span/47.,1.),1.6)-max(0.,span-47.)*1.1;
+          float beam=abs(fract((truss.x+truss.y*.58)*.1)-.5);
+          float steel=1.-smoothstep(.24,.92,abs(truss.y-7.3));
+          steel+=1.-smoothstep(.18,.74,abs(truss.y-height));
+          steel+=step(7.3,truss.y)*step(truss.y,height)*(1.-smoothstep(.012,.055,beam));
+          color*=1.-.51*min(1.,steel)*step(span,65.)*exp(-reach*.007);
+        }
         float sparkle=smoothstep(.37,.77,h+noise(p*vec2(5.,11.)+t*.7)*.27);
         color+=vec3(1.,.49,.20)*min(reflection,1.25)*sparkle*.76;
+        vec3 sun=normalize(vec3(-1.,.145-.235*sunset,-.42));
+        float path=pow(max(0.,dot(reflected,sun)),94.);
+        color*=1.-.48*smoothstep(.5,1.,sunset);
+        color+=vec3(1.,.51,.21)*path*(.27+.74*sparkle)*(1.-uRain)*(1.-sunset);
+        float age=t-ripple.z;
+        if(age>=0. && age<4.){
+          float front=length(p-ripple.xy)-2.2*age;
+          float crest=sin(front*18.)*exp(-abs(front)*2.5-age*.63);
+          color+=vec3(.28,.36,.42)*crest;
+        }
         vec2 bow=p-uBoat;
         float back=-dot(bow,uHeading);
         float side=abs(dot(bow,vec2(uHeading.y,-uHeading.x)));
@@ -1597,7 +1661,7 @@ function makeWater() {
         float dock=exp(-abs(p.x+8.)*.35)*smoothstep(72.,82.,p.y)*(1.-smoothstep(139.,153.,p.y));
         float shimmer=.55+.45*sin(p.y*1.9+p.x*.8+t*.7);
         color+=vec3(.15,.33,.57)*dock*sparkle*shimmer*.27;
-        color=mix(color,vec3(.29,.35,.43),1.-exp(-d*.0048));
+        color=mix(color,mix(vec3(.29,.35,.43),vec3(.13,.17,.245),smoothstep(.5,1.,sunset)),1.-exp(-d*.0048));
         gl_FragColor=vec4(color,1.);
       }
     `,
