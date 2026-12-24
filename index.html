@@ -1,0 +1,201 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Explore a reimagined winter Kolkata in an interactive 3D city.">
+  <title>Kolkata Afterlight</title>
+  <link rel="stylesheet" href="/style.css">
+  <script type="importmap">{"imports":{"three":"/vendor/three.module.js","three/addons/controls/OrbitControls.js":"/vendor/OrbitControls.js"}}</script>
+  <script type="module" src="/app.js"></script>
+</head>
+<body>
+  <svg xmlns="http://www.w3.org/2000/svg" class="icons" aria-hidden="true">
+    <symbol id="bridge" viewBox="0 0 32 32"><path d="M2 24h28M3 20h26M7 24V10m18 14V10M2 20l5-10 9 7 9-7 5 10M7 13l9 7 9-7m-13 2v5m8-5v5M5 27h22"/></symbol>
+    <symbol id="sound" viewBox="0 0 24 24"><path d="M3 9v6h4l5 4V5L7 9zM16 9a4 4 0 0 1 0 6m2-9a8 8 0 0 1 0 12"/></symbol>
+    <symbol id="mute" viewBox="0 0 24 24"><path d="M3 9v6h4l5 4V5L7 9zM16 9l5 6m0-6-5 6"/></symbol>
+    <symbol id="compass" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="m15.7 8.3-2 5.4-5.4 2 2-5.4z"/></symbol>
+    <symbol id="boat" viewBox="0 0 24 24"><path d="M3 15h18l-3 4H6l-3-4Zm4 0 2-6h6l2 6M12 4v5M3 22c1.5-1.3 3-1.3 4.5 0 1.5-1.3 3-1.3 4.5 0 1.5-1.3 3-1.3 4.5 0 1.5-1.3 3-1.3 4.5 0"/></symbol>
+    <symbol id="pin" viewBox="0 0 24 24"><path d="M19 10c0 5-7 10-7 10S5 15 5 10a7 7 0 0 1 14 0Z"/><circle cx="12" cy="10" r="2"/></symbol>
+    <symbol id="rail" viewBox="0 0 24 24"><rect x="5" y="3" width="14" height="15" rx="3"/><path d="M5 12h14M7 21l3-3m7 3-3-3M8 15h1m6 0h1"/></symbol>
+    <symbol id="home" viewBox="0 0 24 24"><path d="m3 11 9-7 9 7m-16-1v10h14V10m-9 10v-6h4v6"/></symbol>
+    <symbol id="field" viewBox="0 0 24 24"><path d="M3 20h18M12 20C9 15 6 13 3 13m9 7c3-5 6-7 9-7m-9 7V9m0 4c-1-4-3-6-6-7m6 6c1-4 3-6 6-7"/></symbol>
+    <symbol id="museum" viewBox="0 0 24 24"><path d="m3 9 9-5 9 5H3Zm1 11h16M7 10v7m5-7v7m5-7v7"/></symbol>
+    <symbol id="moon" viewBox="0 0 24 24"><path d="M20 14a8.3 8.3 0 0 1-10-10 8.3 8.3 0 1 0 10 10Z"/></symbol>
+    <symbol id="pot" viewBox="0 0 24 24"><path d="M8 4h8M9 4v4c0 3-4 4-4 8 0 3 3 5 7 5s7-2 7-5c0-4-4-5-4-8V4M7 12h10m-11 5h12"/></symbol>
+    <symbol id="star" viewBox="0 0 24 24"><path d="m12 3 2.7 5.8 6.3.8-4.7 4.4 1.2 6.2-5.5-3.1-5.5 3.1 1.2-6.2L3 9.6l6.3-.8Z"/></symbol>
+    <symbol id="lamp" viewBox="0 0 24 24"><path d="M12 3c3 3.2 3 5 0 6.5C9 8 9 6.2 12 3ZM3 13h18c0 4.5-4 7.5-9 7.5S3 17.5 3 13Zm9-3.5V13m-5 4h10"/></symbol>
+    <symbol id="rain" viewBox="0 0 24 24"><path d="M6.5 15a3.5 3.5 0 1 1 .7-6.9 4.8 4.8 0 0 1 9.2 1.1A3 3 0 1 1 18 15M9 16l-1 3m5-4-1 4m6-3-1 3"/></symbol>
+    <symbol id="car" viewBox="0 0 24 24"><path d="M4 17v2m16-2v2M3 16v-4l2-2 2-4h10l2 4 2 2v4H3Zm2-6h14M6 13h2m8 0h2"/></symbol>
+    <symbol id="close" viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></symbol>
+  </svg>
+  <header class="topbar">
+    <a class="brand" href="#overview" aria-label="Kolkata Afterlight overview">
+      <span class="brand-mark"><svg><use href="#bridge"/></svg></span>
+      <span>Kolkata<span class="brand-accent"> Afterlight</span><small lang="bn">কলকাতা</small></span>
+    </a>
+    <nav aria-label="Main navigation">
+      <a href="#overview" class="nav-link current">Overview</a>
+      <a href="#districts" class="nav-link">Districts</a>
+      <button type="button" class="nav-link" data-map-open aria-haspopup="dialog" aria-keyshortcuts="M">City map</button>
+    </nav>
+    <button data-sound class="outline sound" type="button" aria-pressed="false"><svg><use href="#mute"/></svg><span>Sound off</span></button>
+  </header>
+  <main id="overview">
+    <section class="hero" aria-labelledby="hero-title">
+      <div class="hero-content page-width">
+        <p class="eyebrow"><span></span> A WINTER IN WEST BENGAL</p>
+        <h1 id="hero-title">Kolkata<br><em>Afterlight</em></h1>
+        <p class="hero-description">A city half-remembered. Follow the Hooghly past quiet ghats, sleeping mansions, and the last local train.</p>
+        <div class="hero-actions">
+          <button type="button" class="primary" data-place="ghats"><svg><use href="#compass"/></svg> Enter the city</button>
+          <button type="button" class="outline" data-tour="bridge"><svg><use href="#boat"/></svg> Take a boat tour</button>
+          <button type="button" class="outline" data-tour="ferry">Budge Budge ferry</button>
+        </div>
+      </div>
+      <div class="hero-meta page-width">
+        <span><svg><use href="#pin"/></svg> HOOGHLY RIVER, KOLKATA</span>
+        <span><svg><use href="#moon"/></svg> WINTER DUSK</span>
+      </div>
+    </section>
+    <section class="districts page-width" id="districts" aria-labelledby="district-title">
+      <div class="district-header">
+        <div><p class="eyebrow"><span></span> THE CITY AT DUSK</p><h2 id="district-title">Explore the districts</h2></div>
+        <p>Explore on foot, by local train, or from the water.</p>
+      </div>
+      <div class="district-grid" id="district-grid"></div>
+    </section>
+  </main>
+  <footer class="page-width"><span>Kolkata Afterlight</span><span>A reimagined city on the Hooghly</span></footer>
+  <dialog id="explorer" aria-labelledby="scene-title">
+    <div id="viewport"><div class="scene-loading" role="status" id="scene-status">Entering the city…</div></div>
+    <div class="explorer-top">
+      <div class="scene-heading"><p class="eyebrow"><span></span> KOLKATA AFTERLIGHT</p><h2 id="scene-title">Prinsep Ghat</h2></div>
+      <div class="explorer-actions">
+        <button class="outline sound map-trigger" data-map-open aria-haspopup="dialog" aria-keyshortcuts="M" type="button"><svg aria-hidden="true"><use href="#compass"/></svg><span>City map</span></button>
+        <button data-rain class="outline sound" type="button" aria-pressed="false"><svg aria-hidden="true"><use href="#rain"/></svg><span>Rain off</span></button>
+        <button data-sound class="outline sound" type="button" aria-pressed="false"><svg><use href="#mute"/></svg><span>Sound off</span></button>
+        <button id="close-explorer" class="outline icon-button" aria-label="Close 3D explorer"><svg><use href="#close"/></svg></button>
+      </div>
+    </div>
+    <span class="object-focus" id="object-focus" hidden></span>
+    <div class="explorer-bottom">
+      <p id="scene-story" class="scene-story"></p>
+      <div class="scene-options">
+        <button class="outline" id="walk" aria-pressed="false">Walk</button>
+        <button class="outline" id="detail" hidden>Go inside</button>
+        <button class="outline" id="alternate" hidden></button>
+        <button class="outline" id="museum-door" type="button" data-part="museum-door" hidden>Open museum doors</button>
+        <button class="outline" id="place-seat" type="button" data-part="floatel-seat" aria-pressed="false" hidden>Sit at a river table</button>
+        <button class="outline" id="return-voyage" type="button" hidden>Return to the boat</button>
+        <button class="outline" id="duplex-tv" type="button" data-part="duplex-tv" aria-pressed="false" hidden>Turn on TV</button>
+        <button class="outline" id="reset">Reset view</button>
+        <button class="outline river-tour-button" data-tour="bridge"><svg><use href="#boat"/></svg> Boat tour</button>
+        <button class="outline" id="board-train" hidden>Board train</button>
+      </div>
+      <section class="drive-controls" id="drive-controls" aria-label="BMW M4 drive controls" hidden>
+        <div class="drive-toolbar">
+          <output aria-label="Speed" id="drive-speed" aria-live="off">0 km/h</output>
+          <button class="outline" id="drive-auto" type="button" data-drive="auto" aria-pressed="false">Auto-drive</button>
+          <button class="outline" id="drive-stop" type="button" data-drive="stop">Brake</button>
+          <button class="outline" id="drive-camera" type="button" data-drive="camera">Chase camera</button>
+          <button class="outline" id="drive-cabin" type="button" data-drive="cabin" aria-pressed="false">Cabin view</button>
+          <button class="outline" id="drive-wipers" type="button" data-drive="wipers" aria-pressed="true">Auto wipers</button>
+          <button class="outline" id="drive-restart" type="button" data-drive="reset">Restart drive</button>
+        </div>
+        <div class="drive-toolbar">
+          <label class="drive-stop-choice" for="drive-landmark">Scenic stop
+            <select id="drive-landmark">
+              <option value="atmosphere">Forum Atmosphere</option>
+              <option value="science">Science City</option>
+              <option value="itc">ITC Royal Bengal</option>
+              <option value="jw">JW Marriott</option>
+              <option value="chingrighata">Chingrighata</option>
+            </select>
+          </label>
+          <button class="outline" id="drive-pull-off" type="button" data-drive="park">Go to viewpoint</button>
+          <button class="outline" id="drive-leave" type="button" data-drive="leave" disabled>Step out</button>
+          <button class="outline" id="drive-hotel" type="button" data-drive="hotel">Visit ITC Royal Bengal</button>
+        </div>
+        <p id="drive-status" hidden></p>
+      </section>
+      <section class="drive-controls drive-toolbar" id="drive-visit" aria-label="Visit controls" hidden>
+        <button class="outline" id="hotel-lobby" type="button" data-drive="lobby" hidden>Enter lobby</button>
+        <button class="outline" id="hotel-forecourt" type="button" data-drive="forecourt" hidden>Hotel forecourt</button>
+        <button class="outline" type="button" data-drive="return">Return to BMW M4</button>
+      </section>
+      <section class="train-controls" id="train-controls" aria-label="Onboard train controls" hidden>
+        <button class="outline" type="button" data-part="seat" id="train-seat" aria-pressed="false">Sit on bench</button>
+        <button class="outline river-window" type="button" data-part="window">Look out the window</button>
+        <button class="outline" type="button" data-part="bank">Bank-side window</button>
+        <button class="outline" type="button" data-part="rail">Inspect grab pole</button>
+        <button class="outline" type="button" data-part="door">Check door</button>
+        <button class="outline" type="button" id="alight" disabled>Alight at the stop</button>
+        <button class="outline" type="button" id="leave-train">Return to platform</button>
+      </section>
+      <p class="rail-status" id="rail-status" aria-live="polite" hidden></p>
+      <details class="rail-route" id="rail-route" hidden>
+        <summary>Route stops</summary>
+        <label class="rail-platform-label" for="rail-platform">Visit a platform <select id="rail-platform"></select></label>
+        <ol id="rail-stops" aria-label="Stations on this ride"></ol>
+      </details>
+      <p class="scene-hint" id="scene-hint">Drag to look around · Scroll or pinch to zoom</p>
+      <section class="tour-controls" id="tour-controls" aria-label="Boat tour controls" hidden>
+        <div class="tour-timeline">
+          <label for="tour-progress" id="tour-chapter">Leaving Prinsep Ghat</label>
+          <input id="tour-progress" type="range" min="0" max="1" step=".001" value="0" aria-label="Boat tour position">
+        </div>
+        <div class="tour-actions">
+          <button class="outline" id="tour-pause">Pause</button>
+          <button class="outline" id="tour-restart">Restart</button>
+          <button class="outline" id="dock-floatel">Visit Polo Floatel</button>
+          <button class="outline" id="tour-end">Explore the city</button>
+          <button class="outline" id="take-helm" aria-pressed="false">Take the helm</button>
+        </div>
+        <div class="boat-inspect">
+          <button class="outline" type="button" data-view="up">Look up</button>
+          <button class="outline" type="button" data-view="down">Look down</button>
+          <button class="outline" type="button" data-part="lantern">Toggle lantern</button>
+          <button class="outline" type="button" id="change-voyage">Budge Budge ferry</button>
+        </div>
+      </section>
+      <p class="interaction-note" id="interaction-note" role="status" hidden></p>
+    </div>
+    <div class="movement-pad" hidden>
+      <button type="button" class="joystick" aria-label="Walking joystick" aria-describedby="scene-hint">
+        <span class="joystick-knob" aria-hidden="true"></span>
+      </button>
+      <span class="joystick-label" aria-hidden="true">Move</span>
+    </div>
+  </dialog>
+  <dialog id="city-map" aria-labelledby="map-title">
+    <header class="map-header">
+      <div><p class="eyebrow">Kolkata Afterlight</p><h2 id="map-title">City map</h2></div>
+      <button class="outline icon-button" type="button" data-map-close aria-label="Close city map"><svg aria-hidden="true"><use href="#close"/></svg></button>
+    </header>
+    <div class="map-content">
+      <div class="map-chart" id="map-chart">
+        <canvas width="780" height="780" aria-hidden="true"></canvas>
+        <p class="map-caption">Schematic map · Distances compressed</p>
+      </div>
+      <div class="map-guide">
+        <label class="map-search-label" for="map-search">Find a destination</label>
+        <input id="map-search" type="search" placeholder="Try Victoria Memorial" autocomplete="off">
+        <div class="map-filters" role="group" aria-label="Filter destinations">
+          <button class="outline" data-region="all" type="button" aria-pressed="true">All</button>
+          <button class="outline" data-region="river" type="button" aria-pressed="false">River</button>
+          <button class="outline" data-region="heritage" type="button" aria-pressed="false">Heritage</button>
+          <button class="outline" data-region="streets" type="button" aria-pressed="false">Streets</button>
+          <button class="outline" data-region="routes" type="button" aria-pressed="false">Drive</button>
+        </div>
+        <p id="map-empty" role="status" hidden>No destinations found.</p>
+        <div id="map-destinations"></div>
+        <div class="map-tours" aria-label="Guided river routes">
+          <button class="outline" type="button" data-map-tour="bridge">Howrah Bridge tour</button>
+          <button class="outline" type="button" data-map-tour="ferry">Budge Budge ferry</button>
+        </div>
+      </div>
+    </div>
+  </dialog>
+</body>
+</html>
