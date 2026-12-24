@@ -1,3 +1,5 @@
+import { flowerBorders } from './street-life.js';
+import { storm, sunset } from './atmosphere.js';
 import * as T from 'three';
 import { addRainGarden } from './rain-garden.js';
 import { Reflector } from '/vendor/Reflector.js';
@@ -28,13 +30,17 @@ function waterReflection(k,w,d,z,x=0,quality=448) {
   });
   water.rotation.x=-Math.PI/2;
   water.position.set(x,.043,z);
+  let reflectedPhase=-1,reflectedRain=-1,lastRefresh=-1;
   const reflect=water.onBeforeRender.bind(water);
   const position=new T.Vector3().setScalar(Infinity);
   const rotation=new T.Quaternion();
   water.onBeforeRender=(renderer,scene,camera)=>{
     if (reflectionInProgress) return;
-    if (camera.position.distanceToSquared(position)<.003 &&
+    const time=water.material.uniforms.uTime.value;
+    const changed=Math.abs(reflectedPhase-sunset.value)+Math.abs(reflectedRain-storm.value)>.035;
+    if (time-lastRefresh<(changed?.16:2) && camera.position.distanceToSquared(position)<.003 &&
         Math.abs(camera.quaternion.dot(rotation))>.999998) return;
+    reflectedPhase=sunset.value;reflectedRain=storm.value;lastRefresh=time;
     position.copy(camera.position);
     rotation.copy(camera.quaternion);
     reflectionInProgress=true;
@@ -70,6 +76,7 @@ export function victoria() {
     box(carved,x,.078,26.0,1.14,.136,.28);
   }
   bounds(0,42.4,33,30.6);
+  flowerBorders(k);
   waterReflection(k,32.75,30.45,42.4);
   for(const x of [-16.7,16.7]) for(let z=27.3;z<57.7;z+=1.05) box(marbleShade,x,.132,z,.72,.29,1.02);
   for(const z of [27.0,57.87]) for(let x=-16.35;x<16.6;x+=1.01) box(marbleShade,x,.132,z,1,.29,.66);

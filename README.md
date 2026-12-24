@@ -14,6 +14,7 @@ From the repository root, run `python3 -m http.server 8000 --directory public` a
 - Use the sun button to cycle through dusk, night and sunset. Combine each with rain.
 - Press H to hide or restore controls and M to open the city map.
 - On foot at Prinsep Ghat, tap the river to make ripples. In the Maidan, approach a bench to sit. Inside The 42, tap the hanging bulbs to dim or switch off the lights.
+- Tap a Rajbari gate lantern to switch it on or off. In Kumartuli, turn the clay wheel beside the first workshop on the left. Aboard the train, look up and tap a ceiling fan to control its motor.
 - On the bypass, use the chase camera to see the car respond to steering and braking.
 
 ## Source

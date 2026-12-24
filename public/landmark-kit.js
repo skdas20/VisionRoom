@@ -288,7 +288,7 @@ export function landmarkKit(style, seed) {
     };
   }
 
-  return {scene,rng,material,stamp,box,round,ball,beam,add,plane,bounds,arch,column,shine,poolOfLight,
+  return {shadow:groundContact.add,scene,rng,material,stamp,box,round,ball,beam,add,plane,bounds,arch,column,shine,poolOfLight,
     lantern,lamp,label,tree,hedge,bench,animations,finish,weatherSurface:weather.add,steel,plaster,glass,panes,wood,trim,warm};
 }
 

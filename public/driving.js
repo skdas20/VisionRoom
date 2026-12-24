@@ -499,7 +499,7 @@ function makeM4(scene) {
 
 }
 
-function trafficModel(material, rickshaw) {
+export function trafficModel(material, rickshaw, detailed=false) {
   const group=new T.Group();
   const rubber=new T.MeshStandardMaterial({color:0x252728,roughness:.82});
   const yellow=new T.MeshStandardMaterial({color:0xc5a038,roughness:.68});
@@ -527,10 +527,24 @@ function trafficModel(material, rickshaw) {
       part(group,cube,tail,s*.59,.679,2.155,.33,.095,.065);
     }
   }
+  if(detailed && !rickshaw){
+    part(group,cube,rubber,0,.575,-2.181,.85,.21,.086);
+    for(let i=-2;i<=2;i++)part(group,cube,steel,0,.58+i*.039,-2.23,.77,.014,.014);
+    for(const side of [-1,1]){
+      part(group,cube,steel,side*.69,1.044,.16,.061,.51,.077);
+      part(group,cube,steel,side*.845,.62,.05,.04,.044,3.6);
+      part(group,cube,material,side*.87,.93,-.89,.206,.125,.15);
+      for(const z of [-.23,.8])part(group,cube,steel,side*.852,.749,z,.039,.028,.18);
+    }
+  }
   const wheels=rickshaw?[[0,-.82],[-.62,.72],[.62,.72]]:[[-.78,-1.34],[.78,-1.34],[-.78,1.34],[.78,1.34]];
   for(const [x,z] of wheels){
     const rim=part(group,wheelGeometry,rubber,x,rickshaw?.25:.31,z,rickshaw?.76:1,.83,rickshaw?.76:1);
     rim.rotation.z=Math.PI/2;
+    if(detailed && x!==0){
+      const hub=part(group,wheelGeometry,steel,x+Math.sign(x)*.084,rickshaw?.25:.31,z,.52,.1,.52);
+      hub.rotation.z=Math.PI/2;
+    }
   }
   return group;
 }

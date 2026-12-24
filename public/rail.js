@@ -57,6 +57,8 @@ export function makeTrain(scene, {curve,length,stops,crossing}, textures) {
   const platformTouch=new T.MeshBasicMaterial({transparent:true,opacity:0,depthWrite:false,side:T.DoubleSide});
   const fanRing=new T.TorusGeometry(.181,.012,7,24);
   const fanMotors=[];
+  const fanTarget=new T.CircleGeometry(.185,20);
+  const fanHit=new T.MeshBasicMaterial({colorWrite:false,depthWrite:false,side:T.DoubleSide});
 
   const stopById = new Map(stops.map(stop=>[stop.id,stop]));
   const maxSpeed = 18.4;
@@ -325,7 +327,11 @@ export function makeTrain(scene, {curve,length,stops,crossing}, textures) {
         for(const x of [-3.66,3.66]) box(interior,enamelShade,x,2.38,side*1.04,.68,.21,.059);
       }
       for(const xx of [-2.58,-.84,.84,2.58]){
-        const cage=hotspot('fan',new T.Mesh(fanRing,steel));
+        const cage=new T.Mesh(fanRing,steel);
+        const target=hotspot('fan',new T.Mesh(fanTarget,fanHit));
+        target.position.set(xx,2.66,0);
+        target.rotation.x=Math.PI/2;
+        interior.add(target);
         cage.rotation.x=Math.PI/2;
         cage.position.set(xx,2.713,0);
         interior.add(cage);
@@ -341,7 +347,13 @@ export function makeTrain(scene, {curve,length,stops,crossing}, textures) {
           box(rotor,vinyl,Math.cos(a)*.091,0,Math.sin(a)*.091,.143,.015,.056).rotation.y=-a;
         }
         interior.add(rotor);
-        fanMotors.push(rotor);
+        const motor={rotor,speed:17.6,on:true};
+        target.userData.title='Switch ceiling fan';
+        target.userData.activate=()=>{
+          motor.on=!motor.on;
+          return motor.on?'Ceiling fan switched on.':'Ceiling fan switched off.';
+        };
+        fanMotors.push(motor);
       }
       for(const side of [-1,1]){
         const overhead=new T.Mesh(new T.CylinderGeometry(.021,.021,6.05,10),aluminium);
@@ -376,7 +388,10 @@ export function makeTrain(scene, {curve,length,stops,crossing}, textures) {
   function animate(dt,seconds) {
     const stop = stops[stopIndex];
     rainTime.value=seconds;
-    for(const fan of fanMotors)fan.rotation.y=seconds*17.6;
+    for(const motor of fanMotors){
+      motor.speed=T.MathUtils.lerp(motor.speed,motor.on?17.6:0,1-Math.exp(-dt*1.6));
+      motor.rotor.rotation.y+=motor.speed*dt;
+    }
     if (stopped) {
       dwelling += dt;
       const wait=stop.id==='prinsep'?8.8:6.0;

@@ -443,6 +443,28 @@ export function addFloatel(k) {
   box(deck,-.88,.57,-32.25,8.42,.13,2.18);
   beam(trim,[-4.6,1.34,-32.25],[2.91,.34,-32.25],.16,2.03);
   for(const zz of [-33.34,-31.19]) beam(trim,[-4.65,2.25,zz],[3.1,1.16,zz],.071);
+  // Wooden slats follow the gangway slope between the bank and the deck.
+  for(let i=0;i<42;i++){
+    const f=i/41,xx=2.86-7.41*f,yy=.437+f*.996;
+    box(i%6===0?cap:deck,xx,yy,-32.25,.174,.042,2.06);
+    if(i%6===0)for(const zz of [-33.34,-31.19]){
+      cylinder(trim,xx,yy+.39,zz,.062,.89);
+      cylinder(bulb,xx,yy+.846,zz,.09,.09);
+    }
+  }
+  for(const zz of [-33.54,-30.96]){
+    cylinder(cap,-4.54,2.69,zz,.115,2.75);
+    cylinder(trim,-4.54,3.99,zz,.22,.14);
+    registerLight(-4.26,3.42,zz,8,0xffc78a);
+  }
+  box(charcoal,-4.54,3.64,-32.25,.12,.69,2.98);
+  label('POLO FLOATEL',-4.465,3.64,-32.25,2.93,.65,Math.PI/2);
+  for(let i=0;i<34;i++){
+    const f=i/33,zz=-52.8+f*23.8;
+    const height=5.5-.38*Math.abs(Math.sin(f*Math.PI*4));
+    sphere(bulb,-4.51,height,zz,.051,.071,.051);
+    if(i>0)beam(charcoal,[-4.51,height,zz],[-4.51,5.5-.38*Math.abs(Math.sin((i-1)/33*Math.PI*4)),zz-23.8/33],.014);
+  }
   const seats=[];
   for(const zz of [-49.15,-44.2,-39.2]) {
     registerLight(x,3.61,zz,22,0xffc786);
@@ -471,6 +493,11 @@ export function addFloatel(k) {
         new T.Vector2(.038,.202),new T.Vector2(.024,.208),new T.Vector2(.019,.170),
       ],23),china,xx,2.14,zz);
       vase.rotation.y=.18;
+      for(let j=0;j<5;j++){
+        const dx=.078*Math.cos(j*2.4),dz=.078*Math.sin(j*2.4);
+        beam(trim,[xx,2.33,zz],[xx+dx,2.49,zz+dz],.006);
+        sphere(j%2?red:cloth,xx+dx,2.49,zz+dz,.044,.049,.045);
+      }
       for(const side of [-1,1]){
         box(fabric,xx+.232,2.177,zz+side*.25,.116,.037,.161,.15);
         for(const offset of [-.16,.17])cylinder(china,xx+.032,2.156,zz+side*.25+offset,.082,.030);

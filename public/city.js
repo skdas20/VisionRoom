@@ -18,14 +18,14 @@ const views = {
   ...cityPlaceViews,
   ghats:{eye:[-1,2.64,-36],target:[13,4.7,-8],walk:[-1.64,1.72,-1.66,-.60,-.80,.085],
     inside:{eye:[-2.14,2.2,13],target:[-39,4.6,-37],walk:[-.58,1.72,9,-.51,-.85,.035]}},
-  babughat:{eye:[.1,2.95,-44],target:[8.33,3.28,-56],walk:[.95,1.72,-44,.47,-.88,.025]},
+  babughat:{eye:[.1,2.95,-44],target:[8.33,3.28,-56],walk:[.65,1.72,-44.45,.66,-.77,.12]},
   mansion: {
     eye:[76,6.25,55],target:[65,5.75,29],walk:[65,1.7,49,0,-1],
     inside:{eye:[61.7,3.08,29.6],target:[66,4.4,11],walk:[61.7,1.97,28.3,.19,-1,.059]},
     drawingroom:{eye:[49.5,2.54,21.7],target:[47.6,2.65,10],walk:[49.2,1.97,21.7,-.10,-1]},
   },
   maidan: { eye: [118, 3.2, 61], target: [131, 9, -15], walk: [118, 1.72, 58, .22, -1,.055] },
-  museum: { eye: [85, 7, -10], target: [75, 6, -43], walk: [75, 1.7, -27, 0, -1], inside: { eye: [72, 3, -46], target: [75, 3.4, -53], walk: [72, 2, -46, .5, -1] } },
+  museum: { eye: [85, 7, -10], target: [75, 6, -43], walk: [73.4, 1.7, -24, .12, -1,.21], inside: { eye: [72, 3, -46], target: [75, 3.4, -53], walk: [72, 2, -46, .5, -1] } },
 };
 
 export function createCity(container, {
@@ -253,6 +253,10 @@ export function createCity(container, {
       if(message)onPart?.(part,message);
       return;
     }
+    if(object?.userData.activate){
+      onPart?.(part,object.userData.activate());
+      return;
+    }
     if(part.startsWith('raj-') && location==='mansion') {
       onPart?.(part,worldData.rajbari.touch(part,camera.position));
       return;
@@ -334,7 +338,7 @@ export function createCity(container, {
         'Right-side window · Look out across the Hooghly on the viaduct.',false);
     }
     if (part === 'door') onPart?.(part, train.doorsOpen ? 'The platform doors are open.' : 'The doors are closed while the train is moving.');
-    if(part==='fan')onPart?.(part,'Caged ceiling fan · A fixture of older Eastern Railway suburban coaches.');
+
     if (part === 'rail') onPart?.(part, 'A steel grab pole beside the doorway.');
   }
 
@@ -362,6 +366,7 @@ export function createCity(container, {
     if(tour)return tour.boat.parts;
     if(passenger)return train.parts;
     if(!walking)return [];
+    if(landmark?.parts)return landmark.parts;
     if(landmark?.museum)return [...landmark.museum.parts,...(rainGarden()?.parts ?? [])];
     if(location==='maidan')return worldData.benches;
     if(location==='ghats')return rainGarden()?.parts ?? [];
@@ -377,7 +382,9 @@ export function createCity(container, {
     mouse.set(x,y);
     ray.setFromCamera(mouse,camera);
     const hit=ray.intersectObjects(targets,false)[0];
-    return hit&&(tour||passenger||driving()||hit.distance<6.3)?hit.object:null;
+    if(!hit)return null;
+    const reach=hit.object.userData.part==='gate-lamp'?9:6.3;
+    return tour||passenger||driving()||hit.distance<reach ? hit.object : null;
   }
   function atPointer(event) {
     const rect=canvas.getBoundingClientRect();
@@ -1199,12 +1206,13 @@ function buildCity(scene) {
       const wing=(w-5.4)/2;
       const xx=x+direction*(2.7+wing/2);
       box(wall,xx,5.2,front,wing,10.4,.74);
+      box(trim,xx,1,front+.45,wing,.22,.70);
       bounds(xx,front,wing,.74);
     }
     box(wall,x,7.32,front,5.4,6.16,.82);
     arch(x,3.2,front+.48,2.54);
     box(trim,x,4.88,front+.014,5.4,.26,1.2);
-    for (const y of [1,5.15,9.78,10.44]) box(trim,x,y,front+.45,w+.6,.22,.70);
+    for (const y of [5.15,9.78,10.44]) box(trim,x,y,front+.45,w+.6,.22,.70);
     for (let xx=left+2.5;xx<right-1.2;xx+=3.3) {
       if(Math.abs(xx-x)>3.1) windowFrame(xx,2.7,front+.38,rng()>.46,true,1.29,2.29);
       windowFrame(xx,7.34,front+.38,rng()>.43,true,1.33,2.5);
@@ -1213,8 +1221,22 @@ function buildCity(scene) {
       box(trim,xx,5.82,front+.68,1.98,.16,.62);
       cylinder(trim,xx,10.95,front,.34,.7);
     }
+    box(stone,x,.115,front+1.62,24,.23,3.36);
+    ground(material(0xbcae96,{...photoMaps('pavers',{repeatX:5,repeatY:6})}),x,front+10,10,10,.035);
+    for(const side of [-1,1]){
+      const xx=x+side*4.85;
+      for(let j=0;j<4;j++){
+        const zz=front+6.2+j*2.19;
+        cylinder(brass,xx,.45,zz,.063,.82);
+        sphere(brass,xx,.89,zz,.085,.085,.085);
+        if(j<3)for(let n=0;n<8;n++){
+          const point=t=>[xx,.83-.22*Math.sin(t*Math.PI),zz+2.19*t];
+          beam(rust,point(n/8),point((n+1)/8),.033);
+        }
+      }
+    }
     const porchWidth=24;
-    for(let xx=x-porchWidth/2;xx<=x+porchWidth/2+.1;xx+=porchWidth/6) {
+    for(let xx=x-porchWidth/2;xx<=x+porchWidth/2+.1;xx+=porchWidth/5) {
       column(xx,.20,front+3.5,8.7,.69);
     }
     box(trim,x,8.99,front+2.07,porchWidth+1,.52,3.95);
@@ -1398,12 +1420,29 @@ function buildCity(scene) {
     }
   }
   box(stone,26.3,.29,-22,7.25,.62,53);
+  const edgePaint=material(0xe9b644,{roughness:.79});
+  const stationFloor=material(0x91877b,{...photoMaps('pavers',{repeatX:4,repeatY:29,bump:.055})});
+  ground(stationFloor,26.42,-22,6.84,52.85,.606);
+  for(let z=-47;z<4;z+=.6){
+    box(edgePaint,23.68,.646,z,.146,.017,.57);
+    for(let j=0;j<3;j++)box(trim,23.88+j*.073,.631,z,.04,.024,.47);
+  }
+  for(const z of [-36,-18,-5]){
+    box(iron,26.79,3.66,z,3.86,.695,.097);
+    for(const dx of [-1.48,1.48])cylinder(iron,26.79+dx,4.12,z,.045,.51);
+    label('PRINSEP GHAT   •   1',26.79,3.66,z-.055,3.83,.68,Math.PI);
+    label('PRINSEP GHAT   •   1',26.79,3.66,z+.055,3.83,.68);
+    for(const dx of [-2.16,2.16]){
+      box(iron,26.79+dx,4.26,z,.17,.12,2.48);
+      box(bulb,26.79+dx,4.18,z,.12,.053,2.38);
+    }
+  }
   box(trim,22.75,.61,-22,.3,.09,53.3);
   box(concrete,27,4.45,-22,6.1,.26,48);
   stamp(boxGeo,iron,27.06,4.76,-22,6.62,.157,48.5,0,0,-.08);
   for(let z=-43;z<=0;z+=7) {
     column(29.1,.60,z,3.8,.28,iron);
-    lamp(25.1,z,.64,z===-15);
+    lamp(28.94,z+.67,.64,z===-15);
   }
   for (let z=-45;z<-1;z+=8) {
     box(timber,28.45,1.17,z,.6,.11,2.05);

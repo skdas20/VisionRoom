@@ -41,24 +41,18 @@ export function addWaterfront(details) {
     }
     lamp(-.65,z-4.25,0,kind==='arrival');
     lamp(-.65,z+4.25);
-    const cottage = kind==='arrival' ? trim : bricks;
+    // Babu Ghat has its own open Doric pavilion in ghat-architecture.js.
+    if(kind==='arrival')return;
+    const cottage=bricks;
     box(cottage,5.8,1.82,z,7.7,3.64,10.6);
     box(roof,5.8,3.72,z,8.25,.23,11.08);
     box(timber,1.05,3.17,z,2.05,.19,10.75);
     for(const dz of [-4.9,-2.45,0,2.45,4.9]) {
-      column(.38,.05,z+dz,3.12,.31,kind==='arrival'?trim:iron);
+      column(.38,.05,z+dz,3.12,.31,iron);
       box(warmGlass,1.89,2.0,z+dz,.08,1.16,.87);
       box(iron,1.81,2.0,z+dz,.14,1.16,.055);
     }
     label(name,.30,3.32,z,6.1,.56,-Math.PI/2);
-    if (kind==='arrival') {
-      for (const dz of [-4.3,0,4.3]) {
-        cylinder(trim,1.92,1.61,z+dz,.50,3.14,true);
-        box(trim,1.92,.26,z+dz,.81,.45,.81);
-      }
-      box(trim,5.4,4.14,z,8.75,.48,11.38);
-      box(cap,5.4,4.42,z,9.02,.14,11.6);
-    }
   }
   jetty(-5.2,174,'BUDGE BUDGE','start');
   jetty(-5.2,119,'CALCUTTA RIVERSIDE','landing');

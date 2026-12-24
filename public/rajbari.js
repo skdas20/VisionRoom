@@ -1,3 +1,4 @@
+import { alpana } from './street-life.js';
 import * as T from 'three';
 import { photoMaps, textureAsset } from './surface-detail.js';
 
@@ -42,6 +43,29 @@ export function addRajbari(k) {
   ground(oxide,x,z,36.3,25.5,plinth);
   ground(roomFloor,49.55,z,6.5,24.7,plinth+.005);
   ground(cinder,x,43.9,13.9,23.0,.028);
+  alpana(scene,x,.037,43.35,4.12);
+  alpana(scene,x,plinth+.009,30.11,3.63);
+  const terracotta=material(0x994935,{roughness:.82});
+  const fronds=[0x424c29,0x58683c,0x788446].map(color=>material(color,{side:T.DoubleSide}));
+  const leaf=new T.PlaneGeometry(.20,1,2,8);
+  const v=leaf.attributes.position;
+  for(let i=0;i<v.count;i++){
+    const t=v.getY(i)+.5;
+    v.setXYZ(i,v.getX(i)*Math.sin(t*Math.PI),t-.61*t*t,t*t*.61+(i%3===1?.038:0));
+  }
+  leaf.computeVertexNormals();
+  for(const side of [-1,1])for(const dz of [5.57,9.56,12.39]){
+    const xx=x+side*(dz<6?4.51:2.84),zz=front+dz;
+    cylinder(terracotta,xx,.32,zz,.67,.57);
+    cylinder(red,xx,.59,zz,.74,.115);
+    cylinder(lacquer,xx,.653,zz,.64,.018);
+    for(let j=0;j<16;j++){
+      const blade=mesh(leaf,fronds[j%3],xx,.65,zz);
+      blade.scale.set(1,1.1+.49*Math.sin(j*2),.6+.6*(j%5)/5);
+      blade.rotation.set(-.17-(j%4)*.24,j*2.4,0,'YXZ');
+    }
+    bounds(xx,zz,.62,.62);
+  }
   for(let i=0;i<5;i++) {
     const stepWidth=12.1-i*.34, y=.018+i*.045;
     box(i%2?ivory:trim,x,y,front+4.8-i*.74,stepWidth,.08+i*.075,.89);
@@ -442,6 +466,25 @@ export function addRajbari(k) {
     }
     const object=feature(mesh(new T.PlaneGeometry(.83,1.06),portrait,left+.841,2.742,zz),'raj-portrait','Family portrait');
     object.rotation.y=Math.PI/2;
+  }
+  // Brass gate lanterns with individual controls.
+  for(const side of [-1,1]){
+    const xx=x+side*3.06,zz=front+8.19;
+    const amber=new T.MeshStandardMaterial({color:0xae7935,emissive:0xffae49,emissiveIntensity:2.3});
+    const lamp=mesh(new T.CylinderGeometry(.203,.138,.49,8),amber,xx,3.13,zz);
+    lamp.userData={part:'gate-lamp',title:'Switch gate lantern',activate(){
+      const on=source.intensity===0;
+      source.intensity=on?11:0;
+      amber.emissiveIntensity=on?2.3:0;
+      return on?'Gate lantern lit.':'Gate lantern off.';
+    }};
+    parts.push(lamp);
+    const source=registerLight(xx,3.04,zz+.29,11,0xffb15d);
+    cylinder(brass,xx,2.89,zz,.48,.093);
+    cylinder(brass,xx,3.44,zz,.54,.18,true);
+    sphere(brass,xx,3.58,zz,.069,.091,.069);
+    for(const dx of [-.13,.13])for(const dz of [-.13,.13])
+      beam(iron,[xx+dx*.81,2.88,zz+dz*.81],[xx+dx*1.14,3.39,zz+dz*1.14],.022);
   }
   function roomAt(x,z) {
     return z>8.81&&z<32.82&&((x>46.65&&x<52.5)||(x>77.92&&x<83.38));

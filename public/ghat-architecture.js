@@ -144,6 +144,19 @@ export function addGhatArchitecture(k) {
   box(creamy,gateX,4.61,gateZ,12.36,.61,7.0);
   box(carved,gateX,4.96,gateZ,12.78,.18,7.33);
   for(let i=-6;i<=6;i++)box(creamy,gateX+i*.923,4.69,gateZ+3.54,.127,.31,.09);
+  for(let i=0;i<6;i++){
+    const xx=gateX-5.42+i*2.161;
+    for(const h of [.65,.78,3.94,4.06])cylinder(carved,xx,h,gateZ+3.03,h<1?.77:.54,.078);
+    for(let j=0;j<10;j++){
+      const a=j*Math.PI/5;
+      beam(creamy,[xx+.337*Math.sin(a),.79,gateZ+3.03+.337*Math.cos(a)],
+        [xx+.217*Math.sin(a),3.94,gateZ+3.03+.217*Math.cos(a)],.036);
+    }
+    box(iron,xx,.211,gateZ+3.97,.31,.32,.32);
+    box(bulb,xx,.389,gateZ+3.97,.264,.053,.264);
+    registerLight(xx,.62,gateZ+3.97,9,0xffcb8d);
+  }
+  for(let i=0;i<3;i++)box(stoneDark,gateX,.044+i*.054,gateZ+4.87-i*.43,11.51-i*.26,.09+i*.11,.46);
   label('BABU GHAT',gateX,4.72,gateZ+3.65,4.0,.378);
   for(let i=0;i<6;i++)
     box(i%2?creamy:stoneDark,-3.19-i*.46,-i*.081,gateZ,.74,.16,8.07);

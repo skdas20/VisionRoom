@@ -1,3 +1,6 @@
+import { contactShadows } from './city-finish.js';
+import { potteryLane, festiveWalk, market } from './street-life.js';
+import { trafficModel } from './driving.js';
 import * as T from 'three';
 import { victoria } from './victoria.js';
 import { buildBypass, bypassViews } from './bypass.js';
@@ -117,6 +120,25 @@ function redroad(){
     ball(ivory,x,3.38,z,.12,.11,.12);
     label('RED ROAD',x,2.61,z+.095,2.80,.55,{background:'#33463d',ink:'#f0e1c5'});
     label('INDIRA GANDHI SARANI',x,2.11,z+.091,2.80,.39,{background:'#33463d',ink:'#f0e1c5'});
+  }
+  // A pair of traffic streams, with a fixed gap between cars in each lane.
+  const enamel=[0xe7ad34,0x365d4c,0xdcdace,0x484f64].map(color=>
+    new T.MeshPhysicalMaterial({color,roughness:.34,metalness:.39,clearcoat:.62,side:T.DoubleSide}));
+  for(let i=0;i<10;i++){
+    const dir=i%2?1:-1;
+    const auto=i===3||i===6;
+    const car=trafficModel(enamel[auto?1:i%4],auto,true);
+    const contact=contactShadows();
+    contact.add(0,0,auto?2.47:3.25,auto?3.77:6.28,.006);
+    contact.attach(car);
+    car.rotation.y=dir===1?Math.PI:0;
+    car.position.x=dir*(i%4<2?5.6:9.35);
+    car.position.y=.044;
+    k.scene.add(car);
+    k.animations.push(t=>{
+      const pace=i%4<2?11.8:8.2;
+      car.position.z=dir*(T.MathUtils.euclideanModulo(pace*t+47*i+126,258)-129);
+    });
   }
   return k.finish([-73,73,-108,112]);
 }
@@ -485,6 +507,7 @@ function kumartuli(){
     box(trim,x,h,z,4.36,.27,9.37);
   }
   return {
+    parts:potteryLane(k),
     ...k.finish([-16,16,-84,38]),
     rainCover(x,z,y) {
       return y<3.3 && workshops.some(([xx,zz])=>Math.abs(x-xx)<3.38 && Math.abs(z-zz)<4) ? 'canopy' : 'open';
@@ -714,6 +737,7 @@ function parkstreet(){
   lamp(treeX,3.11,treeZ+1.88,0xffc891,15,10);
   bounds(treeX,treeZ,1.1,1.1);
   eveningWalkers(k, [[-4.65,28,-47],[-3.86,-60,18],[4.35,-48,21],[5.15,13,-65]]);
+  market(k);
   return k.finish([-15,29.6,-94,49]);
 }
 
@@ -894,6 +918,7 @@ function puja(){
   poolOfLight(cx,cz,10,13,.04,0xf5aa70,.38);
   lantern(13.25,2.5,.02,{height:2.85,color:0xfab584});
   lantern(19,1,.02,{height:2.85,color:0xfab584});
+  festiveWalk(k);
   eveningWalkers(k,[[-5.15,22,-15],[4.6,-12,21],[5.41,28,-15],[-4.17,-15,12]],true);
   return {
     ...k.finish([-13.7,34, -43.4,41.8]),
