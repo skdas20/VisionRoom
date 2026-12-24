@@ -7,7 +7,7 @@ export const cityPlaceViews = {
   tower: {
     eye:[113,7,42],target:[143,39,-4],walk:[132,1.72,16,.45,-1,.92],
     inside:{eye:[146.3,116.6,3.3],target:[150.5,115.9,-7.4],walk:[146.3,115.82,3.3,.35,-.94,-.08]},
-    terrace:{eye:[143,122.3,-8.4],target:[80,95,-65],walk:[142.1,120.12,-8.3,-.92,-.40,-.26]},
+    terrace:{eye:[143,122.3,-8.4],target:[80,95,-65],walk:[141.4,120.12,-7.45,-1,.17,-.12]},
   },
   floatel: {
     eye:[1,2.9,-29],target:[-8,3.9,-38],walk:[1,2.12,-32,-1,-.07,.08],
@@ -237,6 +237,29 @@ export function addChowringhee(k) {
   const outsideFabric=material(0x8d8f82,{...photoMaps('zari',{repeatX:2.7,repeatY:2.7,bump:.053}),roughness:.88});
   const roofLamp=new T.MeshBasicMaterial({color:0xeeb385});
   const furniture=[];
+  // Brass viewing scope aimed downriver from the upper terrace.
+  const sx=136.1,sz=-6.6;
+  for(let i=0;i<3;i++){
+    const a=i*Math.PI*2/3;
+    const foot=[sx+.51*Math.cos(a),upper+.023,sz+.51*Math.sin(a)];
+    beam(oak,foot,[sx,upper+1.24,sz],.062);
+    cylinder(brass,foot[0],upper+.05,foot[2],.087,.093);
+  }
+  cylinder(brass,sx,upper+1.22,sz,.21,.16);
+  cylinder(black,sx,upper+1.36,sz,.084,.23);
+  const scope=new T.Group();
+  scope.position.set(sx,upper+1.49,sz);
+  scope.rotation.set(0,1.2,0);
+  scope.rotateX(-.48);
+  scene.add(scope);
+  const lens=material(0x254763,{roughness:.08,metalness:.64});
+  for(const [z,r,h,finish] of [[0,.118,1.12,brass],[-.49,.15,.22,black],[-.603,.133,.012,lens],[.56,.089,.21,black],[.698,.058,.10,brass],[.765,.063,.05,lens],[-.24,.128,.04,black],[.29,.128,.04,black]]){
+    const ring=mesh(new T.CylinderGeometry(r,r,h,32),finish,0,0,z,scope);
+    ring.rotation.x=Math.PI/2;
+  }
+  const scopeTarget=mesh(new T.BoxGeometry(.68,1.16,1.54),new T.MeshBasicMaterial({colorWrite:false,depthWrite:false}),0,-.21,0,scope);
+  scopeTarget.userData={part:'scope',title:'Look through the telescope'};
+  furniture.push([sx,sz,.45,.45]);
   for(const [xx,zz,size] of [[153.0,-12.7,1.19],[151.48,-11.45,.83],[153.53,-2.85,1.13],[136.52,-12.38,1.04],[135.85,4.24,.94]]) {
     const profile=[[.42,0],[.52,.06],[.56,.67],[.58,.75],[.54,.79],[.48,.77],[.44,.64]]
       .map(([r,h])=>new T.Vector2(r*size,h*size));
@@ -293,7 +316,7 @@ export function addChowringhee(k) {
   attach(velvet,.32,-2.59,0,.14,.67,1.84);
 
   return {
-    parts:[seat,tv,remote,...pendants],
+    parts:[seat,tv,remote,scopeTarget,...pendants],
     togglePendant(){
       brightness=(brightness+1)%3;
       pendant.intensity=[56,14,0][brightness];
@@ -341,6 +364,22 @@ export function addChowringhee(k) {
       for(let level=2.8;level<h-1;level+=2.85) {
         for(let dx=-w/2+1;dx<w/2-1;dx+=2) box(rng()<.27?lit[i%3]:façade[0],xx+dx,level,zz+d/2,.93,1.1,.10);
         for(let dz=-d/2+1;dz<d/2-1;dz+=2) box(rng()<.22?lit[(i+1)%3]:façade[1],xx-w/2,level,zz+dz,.10,1.1,1);
+      }
+    }
+    // Layer the western bank behind the bridge, leaving a corridor for the road.
+    for(let row=0;row<5;row++)for(let i=0;i<38;i++){
+      const xx=-170-row*21,zz=-291+i*14.5+4*Math.sin(row*8+i*17);
+      if(Math.abs(zz+78)<12)continue;
+      const h=7+12*Math.sin(i*37+row)**2+((i+row*7)%11===0?22:0);
+      const w=11+3*Math.cos(i*2);
+      box(walls[(row+i)%4],xx,h*.5,zz,w,h,11.8);
+      box(concrete,xx,h+.15,zz,w+.33,.3,12.16);
+      box(walls[1],xx-2,h+1.13,zz+2,3,2.1,4);
+      if(row<2)for(let level=2;level<h-1;level+=3.1){
+        for(let j=-2;j<=2;j++){
+          const glow=Math.cos(i*13+level*9+j*7)>.53;
+          box(glow?lit[i%3]:façade[0],xx+w/2,level,zz+j*2.13,.1,1.24,1.06);
+        }
       }
     }
     ground(walls[1],132,-257,268,174,-.04);

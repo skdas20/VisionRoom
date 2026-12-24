@@ -97,6 +97,20 @@ export function addMaaRoad(k,{asphalt,concrete,white,blue,line,steel,gold,lanter
   }
   for(let z=startZ+21;z>endZ-25;z-=11.4) for(const lane of [-5.40,5.40])
     box(line,...roadPosition(z,lane,.018),.083,.025,4.85,roadAngle(z));
+  // Recessed road studs and transverse joints on the raised deck.
+  const reflector=new T.MeshStandardMaterial({color:0xffdd8e,emissive:0xf9b941,emissiveIntensity:.45,roughness:.23});
+  for(let z=351;z>endZ;z-=11.4){
+    for(const lane of [-10.12,-5.4,-.67,.67,5.4,10.12]){
+      box(steel,...roadPosition(z,lane,.026),.14,.035,.145,roadAngle(z));
+      box(reflector,...roadPosition(z,lane,.041),.105,.029,.092,roadAngle(z));
+    }
+  }
+  for(let z=285;z>-1640;z-=48){
+    for(const side of [-1,1]){
+      box(steel,...roadPosition(z,side*5.58,.009),10.22,.015,.083);
+      for(const dz of [-.11,.11])box(concrete,...roadPosition(z+dz,side*5.58,.006),10.22,.011,.052);
+    }
+  }
   for(let z=236;z>-1602;z-=32) {
     const y=roadY(z);
     if(y<1.60) continue;
@@ -122,6 +136,18 @@ export function addMaaRoad(k,{asphalt,concrete,white,blue,line,steel,gold,lanter
     const x=roadX(z),y=roadY(z);
     for(const side of [-1,1]) box(steel,x+side*10.82,y+3.24,z,.18,6.49,.23);
     box(steel,x,y+6.14,z,21.75,.22,.3);
+    box(steel,x-4.90,y+5.64,z+.12,9.92,1.24,.14);
+    for(let i=0;i<16;i++){
+      const a=x-10.8+i*1.35;
+      beam(steel,[a,y+6.19,z],[a+.675,y+6.77,z],.061);
+      beam(steel,[a+.675,y+6.77,z],[a+1.35,y+6.19,z],.061);
+    }
+    box(steel,x,y+6.79,z,21.75,.12,.14);
+    for(const lane of [-8.1,-4.9,-1.7]){
+      box(steel,x+lane,y+6.27,z+.41,.073,.063,.75);
+      box(line,x+lane,y+6.22,z+.75,.67,.081,.154);
+      k.shine(x+lane,y+6.16,z+.78,0xffe6be,.38);
+    }
     label(name,x-4.90,y+5.64,z+.20,9.75,1.12,{background:'#224978',ink:'#f3f0e5',border:'#a6b6c8'});
   }
   for(const stop of stops) {

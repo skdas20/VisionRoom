@@ -1,4 +1,5 @@
 import { kites, movingSky, illuminate, sunset, wind } from './atmosphere.js';
+import { cricket, onPitch, riverLamps } from './field-play.js';
 import * as T from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { makeTrain } from './rail.js';
@@ -24,7 +25,7 @@ const views = {
     inside:{eye:[61.7,3.08,29.6],target:[66,4.4,11],walk:[61.7,1.97,28.3,.19,-1,.059]},
     drawingroom:{eye:[49.5,2.54,21.7],target:[47.6,2.65,10],walk:[49.2,1.97,21.7,-.10,-1]},
   },
-  maidan: { eye: [118, 3.2, 61], target: [131, 9, -15], walk: [118, 1.72, 58, .22, -1,.055] },
+  maidan: { eye: [118, 3.2, 61], target: [131, 9, -15], walk: [124.67,1.72,55.35,.045,-1,-.21] },
   museum: { eye: [85, 7, -10], target: [75, 6, -43], walk: [73.4, 1.7, -24, .12, -1,.21], inside: { eye: [72, 3, -46], target: [75, 3.4, -53], walk: [72, 2, -46, .5, -1] } },
 };
 
@@ -96,6 +97,8 @@ export function createCity(container, {
   let active = false, walking = false, location = 'ghats', indoors = false;
   let frame, last = 0, elapsed = 0, yaw = 0, pitch = 0, pointer = null;
   let tour = null, passenger = null, boardQueued = false, latestRailStatus = '';
+  let magnified=false;
+  const scopeOrigin=new T.Vector3();
   let seatedAt = null, latestDoor = null;
   let latestRainCover;
   const driving=()=>landmark?.drive && !indoors;
@@ -147,6 +150,7 @@ export function createCity(container, {
   }
 
   function jump(id = location, inside = false) {
+    magnified=false;
     if(seatedAt) onPart?.(seatedAt===rainGarden()?'rain-bench':location==='tower'?'balcony-swing':'floatel-seat','',false);
     seatedAt=null;
     focusObject(null);
@@ -251,6 +255,13 @@ export function createCity(container, {
     if(driving()){
       const message=landmark.drive.touch(part);
       if(message)onPart?.(part,message);
+      return;
+    }
+    if(part==='scope'){
+      scopeOrigin.copy(camera.position);
+      magnified=true;
+      setPose([132.96,120.21,-6.6,-1,-.39,-.52]);
+      onPart?.(part,'Looking across the Hooghly. Drag to pan. Move or tap to step away.');
       return;
     }
     if(object?.userData.activate){
@@ -372,7 +383,7 @@ export function createCity(container, {
     if(location==='ghats')return rainGarden()?.parts ?? [];
     if(location==='mansion')return worldData.rajbari.parts;
     if(location==='railway'&&train.currentStop?.id===railStop&&train.doorsOpen)return train.boardingParts;
-    if(location==='tower'&&indoors===true)return worldData.tower.parts;
+    if(location==='tower'&&indoors)return worldData.tower.parts;
     if(location==='floatel' && worldData.floatel.sheltered(camera.position.x,camera.position.z,camera.position.y))return worldData.floatel.seats;
     return [];
   }
@@ -403,6 +414,7 @@ export function createCity(container, {
   }
   canvas.addEventListener('pointerup', event => {
     if(pointer?.id!==event.pointerId||pointer.travel>7)return;
+    if(magnified){magnified=false;camera.position.copy(scopeOrigin);return;}
     const object=atPointer(event);
     if(object){
       focusObject(null);
@@ -412,7 +424,10 @@ export function createCity(container, {
       mouse.set(2*(event.clientX-rect.left)/rect.width-1,1-2*(event.clientY-rect.top)/rect.height);
       ray.setFromCamera(mouse,camera);
       const hit=ray.ray.intersectPlane(new T.Plane(up,.39),new T.Vector3());
-      if(hit && hit.x<-5 && hit.x>-124 && hit.distanceTo(camera.position)<85) worldData.ripple(hit.x,hit.z);
+      if(hit && hit.x<-5 && hit.x>-124 && hit.distanceTo(camera.position)<85){
+        worldData.ripple(hit.x,hit.z);
+        if(!tour && location==='ghats')worldData.lamps.launch(Math.min(-11.3,hit.x),hit.z);
+      }
     }
   });
   canvas.addEventListener('pointermove',event=>{
@@ -446,6 +461,7 @@ export function createCity(container, {
   function move(dt) {
     const ahead = T.MathUtils.clamp(movement('w','arrowup','s','arrowdown')+stick.y,-1,1);
     const across = T.MathUtils.clamp(movement('d','arrowright','a','arrowleft')+stick.x,-1,1);
+    if(ahead||across)magnified=false;
     if(seatedAt) {
       if(!ahead && !across) return;
       setPose(seatedAt.stand);
@@ -627,6 +643,14 @@ export function createCity(container, {
     else if (walking) move(dt);
     else orbit.update();
 
+    if(location==='tower'){
+      const target=magnified?18:53;
+      if(camera.fov!==target){
+        camera.fov=T.MathUtils.lerp(camera.fov,target,1-Math.exp(-dt*9));
+        if(Math.abs(camera.fov-target)<.08)camera.fov=target;
+        camera.updateProjectionMatrix();
+      }
+    }
     const rainCover=rainCoverAt(camera.position);
     if(rainCover!==latestRainCover) {
       latestRainCover=rainCover;
@@ -861,9 +885,9 @@ function buildCity(scene) {
   scene.add(rim);
 
   ground(repeated(0x777360, grassMap,55,84), 83,20,178,428,-.021);
-  ground(repeated(0x525951, grassMap,37,80),-165,20,88,428,.015);
+  ground(repeated(0x525951, grassMap,128,164),-300,0,358,820,.015);
   const water = makeWater();
-  ground(water, -63, 12, 122, 505,-.39);
+  ground(water,-63,0,122,820,-.39);
   const road = repeated(0x54535a, roadMap,5,60);
   const riversidePaving = material(0xacaba9,{...photoMaps('pavers',{repeatX:5,repeatY:154,bump:.046}),
     roughness:.76,metalness:.04});
@@ -917,6 +941,7 @@ function buildCity(scene) {
   }
   const glowTexture = lightMap();
   const glowMat = new T.SpriteMaterial({ map: glowTexture, color: 0xffa348, blending: T.AdditiveBlending, transparent: true, opacity: .60, depthWrite: false, fog: true });
+  const lamps=riverLamps(scene,glowMat);
   const glows = new T.Group();
   const lightPositions=[];
   const lightPool=Array.from({length:4},()=>{
@@ -972,8 +997,12 @@ function buildCity(scene) {
   }
 
   // The river wall, stepped ghat and pavilion.
-  box(stone,-4.3,-.3,0,3,1.2,310);
-  for (let i=0;i<7;i++) box(stone,-5.7-i*.83,.12-i*.09,8,1.66,.18,49);
+  // Short stone courses avoid stretching a single texture along the bank.
+  const coping=material(0x8f887d,{...photoMaps('pavers',{repeatX:1.5,repeatY:1.2,bump:.044})});
+  weather.add(coping,.82);
+  for(let i=0;i<155;i++)box(coping,-4.3,-.3,-154+i*2,3,1.2,1.992);
+  for(let i=0;i<7;i++)for(let j=0;j<25;j++)
+    box(stone,-5.7-i*.83,.12-i*.09,-15.52+1.96*j,1.66,.18,1.956);
   for (let z=-135;z<=145;z+=13) {
     lamp(-.8,z,0,z===8 || z===21);
     if (z>29 || z<-16) {
@@ -1112,7 +1141,8 @@ function buildCity(scene) {
     const x=96+rng()*45,z=-65+rng()*129;
     const path=fieldPath(z);
     if (Math.abs(x-path)<.96 || Math.abs(z+18)<4.4 || Math.sin(x*.40+Math.cos(z*.17)*3)*Math.cos(z*.28)>.43) continue;
-    stamp(blades,fieldGrass[i%5],x,.028,z,.57+rng()*.72,.14+rng()*.41,.56+rng()*.71,0,rng()*6.28);
+    const size=[.57+rng()*.72,.14+rng()*.41,.56+rng()*.71,0,rng()*6.28];
+    if(!onPitch(x,z))stamp(blades,fieldGrass[i%5],x,.028,z,...size);
   }
   // A separate seed keeps the layout of other districts unchanged.
   let seedGrass=398;
@@ -1120,10 +1150,11 @@ function buildCity(scene) {
   for(let i=0;i<5900;i++){
     const z=randomGrass()*58+4;
     const x=fieldPath(z)+(i%2?1:-1)*(.79+randomGrass()**2*5.6);
-    stamp(blades,fieldGrass[i%5],x,.031,z,.72,.13+randomGrass()*.54,.82,0,randomGrass()*6.28);
+    if(!onPitch(x,z))stamp(blades,fieldGrass[i%5],x,.031,z,.72,.13+randomGrass()*.54,.82,0,randomGrass()*6.28);
   }
   for (const [x,z] of [[114,58],[123,32],[114,4],[122,-33],[117,-55]]) lamp(x,z,0,z===32);
-  const benches=[];
+  const match=cricket({scene,ground,box,cylinder,material,mesh,soil:repeated(0xb18a60,grassMap,3,12),iron,contact:groundContact});
+  const benches=[match.target];
   for(const [x,z] of [[111,47],[125,19],[115,-37]]) {
     const seat=mesh(boxGeo,timber,x,.47,z);
     seat.scale.set(1.84,.09,.48);
@@ -1514,6 +1545,8 @@ function buildCity(scene) {
     scene.add(objects);
   }
   function animate(seconds,dt,onSwing) {
+    match.animate(dt);
+    lamps.animate(seconds,dt);
     tower.animate(seconds,onSwing);
     water.uniforms.uTime.value=seconds;
     train.animate(dt,seconds);
@@ -1528,7 +1561,7 @@ function buildCity(scene) {
   groundContact.attach(scene);
   return {
     ripple(x,z){water.uniforms.ripple.value.set(x,z,water.uniforms.uTime.value);},
-    benches, animate, solid, train, weather, lightNear, tower, floatel, rajbari, rainGarden, ghatCovered, stationCovered, boats:riverBoats,
+    lamps, benches, animate, solid, train, weather, lightNear, tower, floatel, rajbari, rainGarden, ghatCovered, stationCovered, boats:riverBoats,
     setRain(amount,shower) {
       water.uniforms.uRain.value=shower;
       train.setRain(amount);

@@ -4,16 +4,16 @@ import { stationNames } from './rail-stations.js';
 import { connectCityMap } from './city-map.js';
 
 const districts = [
-  { id: 'ghats', name: 'Prinsep Ghat', label:'The riverfront',icon:'pin',autoWalk:true,story:'Tap the water to send ripples across the Hooghly, or sit on the bench under the banyan.',entry:'Riverside viewpoint',exit:'Pavilion viewpoint' },
+  { id: 'ghats', name: 'Prinsep Ghat', label:'The riverfront',icon:'pin',autoWalk:true,story:'Tap the Hooghly to float a clay lamp on the current. Walk to the banyan to sit by the river.',entry:'Riverside viewpoint',exit:'Pavilion viewpoint' },
   { id:'mansion',name:'The Rajbari',label:'Courtyard house',icon:'home',autoWalk:true,story:'Tap the brass lanterns at the gate, then open the courtyard’s teak doors to explore the rooms.',entry:'Courtyard viewpoint' },
   { id: 'railway', name: 'Circular Railway', label: 'The riverside local', icon: 'rail', autoWalk:true, story: 'Walk up to the open train door and click or tap to board. Visit other platforms from Route stops. After Prinsep Ghat, the train climbs onto a viaduct with open river on the right and moored boats on the left.' },
-  { id: 'maidan', name: 'Winter Maidan', label: 'The open fields', icon: 'field', story: 'Take the footpath through thin winter grass and spreading trees. The open field is quiet enough to hear the city in the distance.' },
+  { id: 'maidan', name: 'Winter Maidan', label: 'The open fields', icon: 'field', autoWalk:true, story: 'Tap the near wicket to bowl a cricket ball. Follow the footpath past the lamps for a seat under the trees.' },
   { id: 'museum', name: 'Indian Museum', label: 'The quiet galleries', icon: 'museum', story: 'Step between the columns into a small Bengal gallery with stone figures set beneath the old museum lamps.', entry: 'Enter the gallery' },
   { id: 'victoria', name: 'Victoria Memorial', label: 'The marble and the lake', icon: 'museum', landmark: true, story: 'Follow the stone paths around the reflecting pool. The marble dome catches the last light above the garden lamps.', entry:'Museum entrance', entryView:'entrance', exit:'Lakeside path', interior:'Walk up the marble steps and open the doors. The gallery leads through to the south garden.', alternate:{view:'rear',label:'Rear garden',story:'Walk the gravel paths between the reflecting pools, garden lamps, and old trees. You can enter the gallery from this side too.'} },
   { id: 'redroad', name: 'Red Road', label: 'Along the winter Maidan', icon: 'field', landmark: true, story: 'Walk Indira Gandhi Sarani from the open boulevard to the quieter Maidan side path. Old lamps recede into the winter mist.', entry: 'Maidan side path', exit: 'Return to Red Road' },
   { id: 'kumartuli', name: 'Kumartuli', label: 'Clay, bamboo and shutters', icon: 'pot', landmark: true, story: 'Walk past the pottery stalls. Tap the low wheel outside the first workshop on the left to spin the clay.', entry: 'Enter the workshop', exit: 'Back to the North Kolkata lane', alternate: { view:'south', label:'South Kolkata lane', story:'Follow the quieter lane of Kolkata Art Deco homes with rounded balconies, pastel plaster, and ironwork.' } },
   { id: 'parkstreet', name: 'Park Street at Christmas', label: 'Lights over the avenue', icon: 'star', landmark: true, story: 'Follow the canopy of Christmas lights and glowing shopfronts, then step into Allen Park to see the lit tree.', entry: 'Walk to Allen Park', exit: 'Return to Park Street' },
-  { id:'tower', name:'The 42', label:'Duplex above Chowringhee', icon:'home', art:'tower', autoWalk:true, story:'Look up at the glass tower above the Maidan, then take the lift to the duplex.', entry:'Enter the duplex', exit:'Return to Chowringhee', interior:'Walk out through the open balcony doors for a view of the Maidan and Hooghly. The staircase leads up to the terrace.', alternate:{view:'terrace',label:'Roof terrace',story:'Watch rain pass over the city across the glass-lined rooftop.'} },
+  { id:'tower', name:'The 42', label:'Duplex above Chowringhee', icon:'home', art:'tower', autoWalk:true, story:'Look up at the glass tower above the Maidan, then take the lift to the duplex.', entry:'Enter the duplex', exit:'Return to Chowringhee', interior:'Walk out through the open balcony doors for a view of the Maidan and Hooghly. The staircase leads up to the terrace.', alternate:{view:'terrace',label:'Roof terrace',story:'Tap the brass telescope to look downriver. Drag to pan and tap again to step away.'} },
   { id:'floatel', name:'Polo Floatel', label:'A table on the Hooghly', icon:'boat', art:'floatel', autoWalk:true, story:'Cross the gangway to the floating hotel. The dining room and upper deck both look west over the river.', entry:'Enter the dining room', exit:'Return to the gangway', interior:'Choose a window-side table and watch the river from your seat.', alternate:{view:'deck',label:'Sky deck',story:'Step onto the upper deck and look north toward Howrah Bridge.'} },
   { id:'bypass', name:'Maa Flyover & EM Bypass', label:'Rabindra Sadan to Chingrighata', icon:'car', art:'bypass', autoWalk:true, story:'Drive the M4 from Rabindra Sadan across Park Circus and Parama Island, then descend toward Chingrighata.' },
   { id:'babughat', name:'Babu Ghat', label:'The northern landing', icon:'pin', art:'babughat', autoWalk:true, story:'Explore the Doric riverside pavilion and the stone landing north of Prinsep Ghat.' },
@@ -39,6 +39,7 @@ const driveSpeed=document.querySelector('#drive-speed');
 const driveAuto=document.querySelector('#drive-auto');
 const driveCamera=document.querySelector('#drive-camera');
 const driveCabin=document.querySelector('#drive-cabin');
+const driveBeams=document.querySelector('#drive-beams');
 const driveWipers=document.querySelector('#drive-wipers');
 const driveLandmark=document.querySelector('#drive-landmark');
 const driveLeave=document.querySelector('#drive-leave');
@@ -195,13 +196,15 @@ function updateDriveControls() {
   hotelLobby.hidden=indoors!=='forecourt';
   hotelForecourt.hidden=indoors!==true;
   if(driveControls.hidden) return;
-  const {kmh=0,automatic=false,chase=false,cabin=false,wipers=true,parked,atEnd=false,chapter='Rabindra Sadan · AJC Bose Road'}=driveState ?? {};
+  const {kmh=0,automatic=false,chase=false,cabin=false,wipers=true,highBeams=false,parked,atEnd=false,chapter='Rabindra Sadan · AJC Bose Road'}=driveState ?? {};
   driveSpeed.value=kmh+' km/h';
   driveAuto.textContent=automatic?'Take the wheel':'Auto-drive';
   driveAuto.setAttribute('aria-pressed',String(automatic));
   driveCamera.textContent=chase?'Cockpit camera':parked?'Landmark view':'Chase camera';
   driveCabin.textContent=cabin?'Driver view':'Cabin view';
   driveCabin.setAttribute('aria-pressed',String(cabin));
+  driveBeams.setAttribute('aria-pressed',String(highBeams));
+  driveBeams.textContent=highBeams?'High beams on':'High beams';
   driveWipers.textContent=wipers?'Auto wipers':'Wipers off';
   driveWipers.setAttribute('aria-pressed',String(wipers));
   driveLeave.disabled=!parked||kmh!==0;

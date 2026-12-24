@@ -26,7 +26,7 @@ export function buildBypass() {
   const cream=material(0xc5b49a,null,{...photoMaps('plaster',{repeatX:1.29,repeatY:2.38,bump:.07}),roughness:.74});
   const pale=material(0xdfcba8,'marble',{roughness:.59});
   const sand=material(0x857762,'stone');
-  const glass=[0x2b4556,0x476275,0x586d78,0x6c6b65].map(c=>material(c,{metalness:.39,roughness:.28}));
+  const glass=[0x2b4556,0x476275,0x586d78,0x6c6b65].map(c=>material(c,null,{metalness:.39,roughness:.28}));
   const rooms=[0x9a7760,0xa48d65,0x92907c].map(c=>material(c,null,{emissive:c,emissiveIntensity:.40,roughness:.45}));
   const moss=material(0x555950,'plants');
   const frontage=material(0x7f6e5a,null,photoMaps('pavers',{bump:.057}));
@@ -48,6 +48,16 @@ export function buildBypass() {
       float distance=83.-lampZ;
       float middle=14.*sin(distance*.0045)+32.*sin(distance*.0027)-4.
         +12.*smoothstep(-55.,159.,lampZ)-15.*smoothstep(162.,355.,lampZ);
+      // Two worn tyre tracks in each lane, following the actual roadway.
+      float along=83.-roadPoint.z;
+      float center=14.*sin(along*.0045)+32.*sin(along*.0027)-4.
+        +12.*smoothstep(-55.,159.,roadPoint.z)-15.*smoothstep(162.,355.,roadPoint.z);
+      float lateral=abs(roadPoint.x-center);
+      float laneDist=min(abs(lateral-3.06),abs(lateral-7.41));
+      float polish=1.-smoothstep(.11,.45,abs(laneDist-.8+.047*sin(along*.18)));
+      float grain=fract(sin(dot(floor(roadPoint.xz*42.),vec2(37.3,98.1)))*7538.2);
+      float localDetail=1.-smoothstep(15.,65.,length(roadPoint-cameraPosition));
+      diffuseColor.rgb*=1.-.16*polish+localDetail*(grain-.5)*.21;
       float lampX=middle+mix(-7.98,7.98,mod(cell,2.));
       vec2 delta=vec2((roadPoint.x-lampX)*.39,dz*.115);
       float mottling=.64+.36*sin(roadPoint.z*7.8+sin(roadPoint.x*18.6)*3.3)*cos(roadPoint.x*95.);

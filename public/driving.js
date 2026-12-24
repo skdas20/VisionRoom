@@ -567,7 +567,7 @@ export function createDrive(scene) {
     model.car.add(lamp,lamp.target);
     return lamp;
   });
-  let suspension=0;
+  let suspension=0,highBeams=false;
   let z=startZ, lane=-7.41, speed=0, steering=0, wheelSpin=0, lookX=0, lookY=0;
   let automatic=false, chase=false, cabin=false, wipers=true, parked=null, stopping=false, active=false, lastKey='';
   function resetView(){lookX=lookY=0;}
@@ -640,7 +640,10 @@ export function createDrive(scene) {
     model.cabinCover.visible=chase;
     if(model.updateWipers(dt,time,wet,wipers&&raining) && !chase) wipe?.();
     for(const l of lamps){
-      l.intensity=70+76*sunset.value+43*wet;
+      l.intensity=(70+76*sunset.value+43*wet)*(highBeams?3.8:1);
+      l.distance=highBeams?94:47;
+      l.angle=highBeams?.19:.29;
+      l.target.position.z=highBeams?-51:-24;
       l.target.position.x=l.position.x*1.34+steering*3.2;
     }
     const kmh=Math.round(Math.abs(speed)*3.6);
@@ -668,10 +671,10 @@ export function createDrive(scene) {
     const nearby=stops.find(stop=>Math.abs(stop.z-z)<37);
     const atEnd=z<=endZ+2.4;
     const chapter=roadChapter(z);
-    const key=[kmh,automatic,chase,cabin,wipers,parked?.id,nearby?.id,atEnd,chapter].join('|');
+    const key=[kmh,automatic,chase,cabin,wipers,highBeams,parked?.id,nearby?.id,atEnd,chapter].join('|');
     if(key!==lastKey) {
       lastKey=key;
-      report?.({kmh,automatic,chase,cabin,wipers,parked,nearby,atEnd,chapter});
+      report?.({kmh,automatic,chase,cabin,wipers,highBeams,parked,nearby,atEnd,chapter});
     }
   }
   return {
@@ -698,8 +701,10 @@ export function createDrive(scene) {
       if(action==='stop'){automatic=false;stopping=true;}
       if(action==='camera'){chase=!chase;cabin=false;resetView();}
       if(action==='cabin'){cabin=!cabin;chase=false;resetView();}
+      if(action==='beams')highBeams=!highBeams;
       if(action==='wipers') wipers=!wipers;
       if(action==='reset') {
+        highBeams=false;
         z=startZ;lane=-7.41;speed=0;automatic=false;parked=null;stopping=false;steering=0;
         resetView();
       }
