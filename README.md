@@ -13,7 +13,7 @@ From the repository root, run `python3 -m http.server 8000 --directory public` a
 - Drag to look around. Use WASD, arrow keys or the joystick to move. Aim at a highlighted object and click or press E.
 - Use the sun button to cycle through dusk, night and sunset. Combine each with rain.
 - Press H to hide or restore controls and M to open the city map.
-- At Prinsep Ghat, tap the river to release a floating lamp. On the Maidan, tap the near wicket to bowl a ball, or approach a bench to sit.
+- At Prinsep Ghat, tap a promenade bench to sit, switch to the river steps or memorial, or tap the river to release a floating lamp. On the Maidan, tap the near wicket to bowl a ball, or approach a bench to sit.
 - At The 42, tap the hanging bulbs to dim the lights. On the roof terrace, tap the brass telescope to zoom in, drag to pan and tap again to step away.
 - Tap a Rajbari gate lantern to switch it on or off. In Kumartuli, turn the clay wheel beside the first workshop on the left. Aboard the train, look up and tap a ceiling fan to control its motor.
 - On the bypass, switch on high beams in the rain or use the chase camera to see the car respond to steering and braking.

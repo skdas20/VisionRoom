@@ -81,25 +81,30 @@ export function addWaterfront(details) {
   for(let x=1.45;x<4.32;x+=.20) cylinder(iron,x,1.86,125,.046,2.43);
   label('RIVERSIDE GATE',2.8,3,125.33,3.14,.45);
 
-  // Silhouetted cable-stayed crossing on the southern reach.
-  for(const x of [-101,-19]) for(const z of [49,58]) {
-    box(concrete,x,8.36,z,2.05,16.9,1.73);
-    box(trim,x,15.05,z,2.28,.48,2.02);
-  }
-  for (const x of [-101,-19]) {
-    box(concrete,x,14.1,53.5,2.2,.64,10.65);
-    for (const z of [49,58]) for(let i=1;i<=8;i++) {
-      for (const sign of [-1,1]) {
-        const end=x+sign*i*5.4;
-        beam(iron,[x,15.9-i*.32,z],[end,5.22,z],.057);
+  // Vidyasagar Setu, seen looking south from the steps.
+  const stays=material(0x69727b,{metalness:.39,roughness:.5});
+  const pier=material(0x939798,{roughness:.77});
+  for(const x of [-101,-19]){
+    box(pier,x,1,53.5,4.65,3,13.6);
+    for(const z of [49,58]){
+      box(pier,x,13.2,z,1.52,27.8,1.37);
+      box(cap,x,26.91,z,1.61,.42,1.43);
+      for(let i=0;i<16;i++)for(const sign of [-1,1]){
+        const end=x+sign*(39.8-2.02*i);
+        beam(stays,[x,25.57-i*.50,z],[end,6.73,z],.073);
       }
     }
+    for(const h of [5.18,21.62])box(pier,x,h,53.5,1.44,1.13,10.2);
   }
-  box(cap,-62,4.92,53.5,158,.74,10.55);
-  for(const z of [48.18,58.82]) for(let x=-134;x<15;x+=6.45) {
-    box(iron,x,5.58,z,.085,.95,.08);
-    box(iron,x,6.05,z,6.42,.057,.066);
-    if (Math.round(x)%2===0) sphere(bulb,x,6.9,z,.07,.07,.07);
+  box(cap,-59,6.14,53.5,181,1.06,10.55);
+  for(const z of [48.18,58.82]){
+    box(trim,-59,6.49,z,181,.22,.16);
+    box(iron,-59,7.26,z,181,.072,.07);
+    for(let x=-149;x<31;x+=2.4)box(iron,x,6.92,z,.06,.67,.066);
+    for(let x=-144;x<31;x+=6.3){
+      cylinder(iron,x,7.67,z,.072,2.15);
+      sphere(bulb,x,8.76,z,.124,.087,.124);
+    }
   }
 
   // Corrugated platform roof, waiting room, fixtures and catenary.

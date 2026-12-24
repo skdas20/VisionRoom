@@ -17,7 +17,7 @@ export const riverRoutes = {
   },
 };
 
-function hullGeometry(length, width, height) {
+export function hullGeometry(length, width, height) {
   const positions = [], indices = [], uv = [];
   const ring = 80;
   for (const [j, [size, y]] of [[.42,-height],[.78,-height*.65],[.95,-height*.22],[1,0]].entries()) {

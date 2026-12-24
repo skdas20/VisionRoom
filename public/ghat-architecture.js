@@ -4,10 +4,10 @@ import { photoMaps } from './surface-detail.js';
 export function addGhatArchitecture(k) {
   const {box,cylinder,sphere,beam,mesh,ground,label,material,registerLight,tree,bounds,
     iron,trim,stone,brass,bulb,timber}=k;
-  const creamy=material(0xd3cbb5,{...photoMaps('plaster',{repeatX:1.37,repeatY:2.4,bump:.041}),roughness:.72});
-  const aged=material(0xa79b82,{...photoMaps('plaster',{repeatX:2.8,repeatY:1.2,bump:.068}),roughness:.83});
+  const creamy=material(0xfaf8ee,{bumpMap:photoMaps('plaster',{repeatX:1.37,repeatY:2.4}).bumpMap,bumpScale:.019,roughness:.72});
+  const aged=material(0xc6c3b9,{bumpMap:photoMaps('plaster',{repeatX:2.8,repeatY:1.2}).bumpMap,bumpScale:.026,roughness:.83});
   const flagstone=material(0xa69b88,{...photoMaps('pavers',{repeatX:5,repeatY:18,bump:.063}),roughness:.69});
-  const carved=material(0xbeb49b,{...photoMaps('oxide',{bump:.024}),roughness:.75});
+  const carved=material(0xe6e0d2,{bumpMap:photoMaps('plaster').bumpMap,bumpScale:.015,roughness:.75});
   const stoneDark=material(0x6b6559,{...photoMaps('pavers',{bump:.077}),roughness:.84});
   const fence=material(0x38433e,{roughness:.65,metalness:.24});
   const marblePolish=material(0xc4b791,{roughness:.47,metalness:.10});
@@ -63,10 +63,20 @@ export function addGhatArchitecture(k) {
         pavilionBox(carved,along+offset,4.38,depth,.85,.24,.74);
         bounds(cx+depth,cz+along+offset,.59,.54);
       }
-      archAcross(depth-side*.03,along,1.19,2.40,creamy);
-      archAcross(depth*.994,along,1.32,2.43,carved);
+      // A solid spandrel above each opening, with the arch mouldings proud of it.
+      const profile=new T.Shape();
+      profile.moveTo(-1.2,2.4);
+      profile.absarc(0,2.4,1.2,Math.PI,0,true);
+      profile.lineTo(1.2,4.14);profile.lineTo(-1.2,4.14);profile.closePath();
+      const wall=mesh(new T.ExtrudeGeometry(profile,{depth:.47,bevelEnabled:false}),creamy,cx+depth-.235,0,cz+along);
+      wall.rotation.y=Math.PI/2;wall.castShadow=true;
+      archAcross(depth+Math.sign(depth)*.23,along,1.19,2.40,creamy);
+      archAcross(depth+Math.sign(depth)*.25,along,1.32,2.43,carved);
       pavilionBox(creamy,along,4.42,depth,3.58,1.11,.65);
     }
+    pavilionBox(creamy,side*12.68,4.99,0,.84,.45,8.44);
+    pavilionBox(carved,side*12.68,5.24,0,1.05,.13,8.73);
+    pavilionBox(creamy,side*12.68,5.45,0,1.21,.26,8.96);
     for(const toward of [-2.32,0,2.32]) ionic(cx+toward,cz+side*12.74,4.96);
   }
   for(const depth of [-3.87,3.87]){
@@ -107,7 +117,7 @@ export function addGhatArchitecture(k) {
   for(const [x,z] of [[7.2,-27],[7.2,-20],[7.2,-12],[13.4,-27],[13.4,-17],[13.4,-10]]) {
     box(iron,x,.081,z,.37,.16,.40);
     box(bulb,x,.181,z,.18,.041,.21);
-    registerLight(x,.69,z,37,0xffb766);
+    registerLight(x,.69,z,21,0xffc887);
   }
   for(let zz=-48;zz<1.1;zz+=4.85){
     for(const xx of [3.37,18.35]){
@@ -120,7 +130,7 @@ export function addGhatArchitecture(k) {
       }
     }
   }
-  for(const [x,z] of [[2.75,-31.9],[2.75,-13.5],[2.75,3.1],[6.6,-37],[14.3,-3.2]]){
+  for(const [x,z] of [[2.75,-31.9],[6.6,-37],[14.3,-3.2]]){
     box(timber,x,.547,z,1.86,.09,.48);
     for(const side of [-1,1])box(iron,x+side*.72,.31,z,.088,.51,.39);
     for(const height of [.89,1.04])box(timber,x,height,z-.205,1.85,.104,.065);

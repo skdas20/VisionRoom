@@ -4,7 +4,7 @@ import { stationNames } from './rail-stations.js';
 import { connectCityMap } from './city-map.js';
 
 const districts = [
-  { id: 'ghats', name: 'Prinsep Ghat', label:'The riverfront',icon:'pin',autoWalk:true,story:'Tap the Hooghly to float a clay lamp on the current. Walk to the banyan to sit by the river.',entry:'Riverside viewpoint',exit:'Pavilion viewpoint' },
+  { id: 'ghats', name: 'Prinsep Ghat', label:'The riverfront',icon:'pin',autoWalk:true,story:'Tap a bench to sit under the trees, or follow the path to the river.',entry:'River steps',exit:'Promenade',interior:'Watch the boats beneath Vidyasagar Setu. Tap the water to float a clay lamp.',alternate:{view:'pavilion',label:'James Prinsep memorial',story:'Walk through the white colonnade of the James Prinsep memorial.'} },
   { id:'mansion',name:'The Rajbari',label:'Courtyard house',icon:'home',autoWalk:true,story:'Tap the brass lanterns at the gate, then open the courtyard’s teak doors to explore the rooms.',entry:'Courtyard viewpoint' },
   { id: 'railway', name: 'Circular Railway', label: 'The riverside local', icon: 'rail', autoWalk:true, story: 'Walk up to the open train door and click or tap to board. Visit other platforms from Route stops. After Prinsep Ghat, the train climbs onto a viaduct with open river on the right and moored boats on the left.' },
   { id: 'maidan', name: 'Winter Maidan', label: 'The open fields', icon: 'field', autoWalk:true, story: 'Tap the near wicket to bowl a cricket ball. Follow the footpath past the lamps for a seat under the trees.' },

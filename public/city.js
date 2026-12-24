@@ -1,5 +1,6 @@
 import { kites, movingSky, illuminate, sunset, wind } from './atmosphere.js';
 import { cricket, onPitch, riverLamps } from './field-play.js';
+import { buildPromenade } from './prinsep.js';
 import * as T from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { makeTrain } from './rail.js';
@@ -17,8 +18,9 @@ import { addChowringhee,addFloatel,cityPlaceViews } from './city-places.js';
 
 const views = {
   ...cityPlaceViews,
-  ghats:{eye:[-1,2.64,-36],target:[13,4.7,-8],walk:[-1.64,1.72,-1.66,-.60,-.80,.085],
-    inside:{eye:[-2.14,2.2,13],target:[-39,4.6,-37],walk:[-.58,1.72,9,-.51,-.85,.035]}},
+  ghats:{eye:[1.9,2.12,-15.5],target:[.7,1.9,-1],walk:[1.9,1.71,-15.5,-.12,1,.012],
+    pavilion:{eye:[-1,2.8,-35],target:[11,3,-19],walk:[-.91,1.72,-36.45,.59,.81,.16]},
+    inside:{eye:[-4.1,2.2,-8],target:[-50,6,47],walk:[-4.8,1.93,-8.36,-.81,.84,.13]}},
   babughat:{eye:[.1,2.95,-44],target:[8.33,3.28,-56],walk:[.65,1.72,-44.45,.66,-.77,.12]},
   mansion: {
     eye:[76,6.25,55],target:[65,5.75,29],walk:[65,1.7,49,0,-1],
@@ -149,9 +151,16 @@ export function createCity(container, {
     return 'open';
   }
 
+  function seatPart(){
+    if(seatedAt.part)return seatedAt.part;
+    if(location==='maidan')return 'field-bench';
+    if(seatedAt===rainGarden())return 'rain-bench';
+    return location==='tower'?'balcony-swing':'floatel-seat';
+  }
+
   function jump(id = location, inside = false) {
     magnified=false;
-    if(seatedAt) onPart?.(seatedAt===rainGarden()?'rain-bench':location==='tower'?'balcony-swing':'floatel-seat','',false);
+    if(seatedAt) onPart?.(seatPart(),'',false);
     seatedAt=null;
     focusObject(null);
     nextLocalSample=0;
@@ -284,7 +293,11 @@ export function createCity(container, {
     }
     if (!passenger) {
       if (!walking) return;
-      if(part==='rain-tree' || part==='rain-bench') {
+      if(part==='promenade-seat'){
+        seatedAt=object.userData;
+        setPose(seatedAt.sit);
+        onPart?.(part,'Seated on the promenade. Move to stand up.');
+      } else if(part==='rain-tree' || part==='rain-bench') {
         const garden=rainGarden();
         if(!garden) return;
         seatedAt=part==='rain-bench'?garden:null;
@@ -380,7 +393,7 @@ export function createCity(container, {
     if(landmark?.parts)return landmark.parts;
     if(landmark?.museum)return [...landmark.museum.parts,...(rainGarden()?.parts ?? [])];
     if(location==='maidan')return worldData.benches;
-    if(location==='ghats')return rainGarden()?.parts ?? [];
+    if(location==='ghats')return worldData.ghatParts;
     if(location==='mansion')return worldData.rajbari.parts;
     if(location==='railway'&&train.currentStop?.id===railStop&&train.doorsOpen)return train.boardingParts;
     if(location==='tower'&&indoors)return worldData.tower.parts;
@@ -419,7 +432,7 @@ export function createCity(container, {
     if(object){
       focusObject(null);
       inspectPart(object.userData.part,object);
-    } else if(!landmark && !passenger && !indoors && (tour || ['ghats','babughat'].includes(location))){
+    } else if(!landmark && !passenger && (!indoors||location==='ghats') && (tour || ['ghats','babughat'].includes(location))){
       const rect=canvas.getBoundingClientRect();
       mouse.set(2*(event.clientX-rect.left)/rect.width-1,1-2*(event.clientY-rect.top)/rect.height);
       ray.setFromCamera(mouse,camera);
@@ -465,7 +478,7 @@ export function createCity(container, {
     if(seatedAt) {
       if(!ahead && !across) return;
       setPose(seatedAt.stand);
-      const part=location==='maidan'?'field-bench':seatedAt===rainGarden()?'rain-bench':location==='tower'?'balcony-swing':'floatel-seat';
+      const part=seatPart();
       seatedAt=null;
       onPart?.(part,'Standing.',false);
     }
@@ -487,7 +500,11 @@ export function createCity(container, {
     const platform = train.platformHeight(pos.x,pos.z);
     const inBuilding = (pos.x > 45 && pos.x < 84 && pos.z > 7 && pos.z < 34) ||
       (pos.x > 55 && pos.x < 95 && pos.z > -61 && pos.z < -39);
-    pos.y = T.MathUtils.lerp(pos.y, platform ? 1.72+platform : inBuilding ? 1.97 : 1.7, Math.min(1, dt * 12));
+    const bank=pos.z>-16.5 && pos.z<32.5 && pos.x<-2.8;
+    const pavilion=Math.abs(pos.z+19.4)<13.3 && Math.abs(pos.x-11.7)<4.48;
+    let elevation=pavilion ? .315 : 0;
+    if(bank)elevation=pos.x>=-5.8 ? .30 : .21-.09*Math.floor((-pos.x-5.8)/.83);
+    pos.y = T.MathUtils.lerp(pos.y, platform ? 1.72+platform : inBuilding ? 1.97 : 1.7+elevation, Math.min(1, dt * 12));
   }
 
   function rideBoat(dt) {
@@ -1004,15 +1021,18 @@ function buildCity(scene) {
   for(let i=0;i<7;i++)for(let j=0;j<25;j++)
     box(stone,-5.7-i*.83,.12-i*.09,-15.52+1.96*j,1.66,.18,1.956);
   for (let z=-135;z<=145;z+=13) {
-    lamp(-.8,z,0,z===8 || z===21);
+    if(z<-17||z>30)lamp(-.8,z);
     if (z>29 || z<-16) {
       box(iron,-2.55,.57,z,.07,.08,12.5);
       for(let j=-5;j<6;j++) cylinder(iron,-2.55,.34,z+j,.055,.68);
     }
   }
+  const promenade=buildPromenade({box,cylinder,beam,stamp,mesh,sphere,ground,material,registerLight,
+    contact:groundContact,bounds,glowMat,scene});
   const ghatCovered=addGhatArchitecture({box,cylinder,sphere,beam,mesh,ground,label,material,registerLight,tree,bounds,
     iron,trim,stone,brass,bulb,timber});
-  const rainGarden=addRainGarden(scene,{x:5.1,z:-5.3,lampX:-.92,lampZ:-11.15,lookX:-.89,lookZ:-.456,seed:17033,registerLight});
+  const rainGarden=addRainGarden(scene,{x:5.1,z:-5.3,lampX:-.92,lampZ:-11.15,lookX:-.89,lookZ:-.456,
+    seed:17033,registerLight:(x,y,z,power,color)=>registerLight(x,y,z,power*.45,color)});
   bounds(5.1,-5.3,.87,.90);
 
   // An articulated cantilever bridge along the northern end of the river.
@@ -1362,8 +1382,8 @@ function buildCity(scene) {
   }
   watchman(68.8,39.2,.48);
   watchman(83,-33.2,-1.2);
-  watchman(4.48,-32.5,-.67);
-  watchman(5.35,-8.2,.40);
+  watchman(15.63,-32.5,-.67);
+  watchman(14.6,-1.8,.40);
   watchman(13.81,-50.86,-.66);
 
   const {curve:loop,length:loopLength,stops}=railRoute;
@@ -1517,7 +1537,7 @@ function buildCity(scene) {
   for(let i=0;i<5+moorings.length;i++) {
     const boat = new T.Group();
     const bank=i>=5;
-    const [x,z]=bank ? moorings[i-5] : [-10-i*7.55,39-i*15];
+    const [x,z]=bank ? moorings[i-5] : [-10-i*7.55,[39,33,26,-11,-21][i]];
     const hull=mesh(new T.CylinderGeometry(1,.85,.36,16),timber,0,0,0,boat);
     hull.scale.set(4.9,1,1.17);
     const deck=mesh(boxGeo,concrete,0,.2,0,boat);
@@ -1545,6 +1565,7 @@ function buildCity(scene) {
     scene.add(objects);
   }
   function animate(seconds,dt,onSwing) {
+    promenade.animate(seconds);
     match.animate(dt);
     lamps.animate(seconds,dt);
     tower.animate(seconds,onSwing);
@@ -1561,7 +1582,7 @@ function buildCity(scene) {
   groundContact.attach(scene);
   return {
     ripple(x,z){water.uniforms.ripple.value.set(x,z,water.uniforms.uTime.value);},
-    lamps, benches, animate, solid, train, weather, lightNear, tower, floatel, rajbari, rainGarden, ghatCovered, stationCovered, boats:riverBoats,
+    ghatParts:[...rainGarden.parts,...promenade.parts],lamps, benches, animate, solid, train, weather, lightNear, tower, floatel, rajbari, rainGarden, ghatCovered, stationCovered, boats:riverBoats,
     setRain(amount,shower) {
       water.uniforms.uRain.value=shower;
       train.setRain(amount);
@@ -1684,6 +1705,17 @@ function makeWater() {
           vec2 bridge=vec2(bridgeLamp+float(i)*8.,-73.);
           reflection+=lightStreak(bank-p,view,1.4)*step(abs(bank.y),137.);
           reflection+=lightStreak(bridge-p,view,2.5)*step(-125.,bridge.x)*step(bridge.x,4.)*.47;
+        }
+        // Broken amber streaks from the southern crossing and its paired pylons.
+        if(reflected.z>.04 && p.y<48.18){
+          float reach=(48.18-p.y)/reflected.z;
+          vec2 bridge=vec2(p.x,vPoint.y)+reach*reflected.xy;
+          float pier=min(abs(bridge.x+19.),abs(bridge.x+101.));
+          float structure=1.-smoothstep(.45,1.,abs(bridge.y-6.14));
+          structure+=step(bridge.y,27.)*(1.-smoothstep(.52,1.,pier));
+          color*=1.-.43*min(1.,structure)*exp(-reach*.006);
+          float lamp=-144.+6.3*floor(((48.18-p.y)*view.x/max(.01,view.y)+p.x+144.)/6.3+.5);
+          reflection+=lightStreak(vec2(lamp,48.18)-p,view,2.1)*step(-144.,lamp)*step(lamp,31.)*.87;
         }
         // Trace the reflected ray to the near truss. Small waves break
         // the silhouette into the same moving bands as the lamp reflections.
