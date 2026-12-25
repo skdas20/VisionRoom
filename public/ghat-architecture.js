@@ -11,7 +11,7 @@ export function addGhatArchitecture(k) {
   const stoneDark=material(0x6b6559,{...photoMaps('pavers',{bump:.077}),roughness:.84});
   const fence=material(0x38433e,{roughness:.65,metalness:.24});
   const marblePolish=material(0xc4b791,{roughness:.47,metalness:.10});
-  const cx=11.7,cz=-19.4;
+  const cx=52,cz=-10;
   function pavilionBox(mat,along,y,depth,w,h,d){box(mat,cx+depth,y,cz+along,d,h,w);}
 
   const shaft=new T.CylinderGeometry(.39,.48,1,42);
@@ -23,10 +23,10 @@ export function addGhatArchitecture(k) {
   }
   shaft.computeVertexNormals();
   const scroll=new T.TorusGeometry(.101,.025,8,19,Math.PI*1.82);
-  function ionic(x,z,height=4.95){
+  function ionic(x,z,height=4.95,finish=creamy){
     box(aged,x,.219,z,.81,.191,.81);
     cylinder(creamy,x,.333,z,.71,.112);
-    const column=mesh(shaft,creamy,x,(height-.77)*.5+.36,z);
+    const column=mesh(shaft,finish,x,(height-.77)*.5+.36,z);
     column.scale.set(.61,height-.77,.61);
     column.castShadow=true;
     cylinder(creamy,x,height-.44,z,.61,.13);
@@ -110,15 +110,61 @@ export function addGhatArchitecture(k) {
     const map=new T.CanvasTexture(canvas);
     map.colorSpace=T.SRGBColorSpace;
     const type=new T.MeshStandardMaterial({map,transparent:true,depthWrite:false,roughness:.81});
-    mesh(new T.PlaneGeometry(w,h),type,cx-4.351,y,cz).rotation.y=-Math.PI/2;
+    for(const side of [-1,1])
+      mesh(new T.PlaneGeometry(w,h),type,cx+side*4.41,y,cz).rotation.y=side*Math.PI/2;
   }
   inscription('J A M E S   P R I N S E P',5.035,10.14,.323);
   inscription('ERECTED TO THE HONOUR OF JAMES PRINSEP BY HIS FELLOW CITIZENS',5.298,11.8,.219);
-  for(const [x,z] of [[7.2,-27],[7.2,-20],[7.2,-12],[13.4,-27],[13.4,-17],[13.4,-10]]) {
-    box(iron,x,.081,z,.37,.16,.40);
-    box(bulb,x,.181,z,.18,.041,.21);
-    registerLight(x,.69,z,21,0xffc887);
+  // Warm reflected uplight on the inner row remains visible beyond the local light pool.
+  const litMarble=creamy.clone();
+  litMarble.emissive.setHex(0xff901e);
+  litMarble.emissiveIntensity=1.45;
+  for(const dz of [-8.05,-5.76,-3.46,-1.15,1.15,3.46,5.76,8.05]){
+    ionic(cx,cz+dz,4.95,litMarble);
+    pavilionBox(litMarble,dz,4.81,0,1,.1,7);
   }
+  for(const dz of [-7,-3,3,7]){
+    const x=cx+2,z=cz+dz;
+    box(iron,x,.37,z,.37,.1,.4);
+    box(bulb,x,.43,z,.18,.041,.21);
+    registerLight(x,1.2,z,52,0xffa241);
+  }
+  for(const [x,z] of [[57,4],[67,3],[61,-26],[80,-27]]){
+    cylinder(iron,x,3.4,z,.116,6.8);
+    cylinder(iron,x,.52,z,.29,1);
+    cylinder(brass,x,6.83,z,.6,.12);
+    sphere(bulb,x,6.94,z,.4,.12,.4);
+    const halo=new T.Sprite(k.glowMat);
+    halo.position.set(x,7,z);halo.scale.setScalar(4);k.glows.add(halo);
+    bounds(x,z,.26,.26);
+  }
+  for(const z of [-29,6])for(const x of [42,46])tree(x,z,1.24);
+  for(const x of [60,66,72,78,84])tree(x,5.8,1.06);
+  for(const x of [41,47,53])tree(x,-25.8,1.55);
+  // Small groups sitting on the grass either side of the central aisle.
+  const hair=material(0x221c1a),skin=material(0x935839);
+  const shirts=[0x882e28,0x284153,0xe5af47,0xede1c3].map(color=>material(color));
+  for(const [x,z,count] of [[61,-16,3],[59,-5,4],[65,-12,2],[62,1,3]]){
+    for(let i=0;i<count;i++){
+      const a=i*2*Math.PI/count+.42,dx=Math.cos(a),dz=Math.sin(a);
+      const px=x+dx*.88,pz=z+dz*.88;
+      const shirt=shirts[(x+i)%4];
+      sphere(shirt,px,.42,pz,.215,.37,.215);
+      sphere(skin,px,.89,pz,.13,.17,.13);
+      sphere(hair,px+.03*dx,.96,pz+.03*dz,.142,.123,.142);
+      for(const side of [-1,1]){
+        const knee=[px-.34*dx+side*.24*dz,.21,pz-.34*dz-side*.24*dx];
+        beam(iron,[px,.17,pz],knee,.16);
+        beam(iron,knee,[px-.51*dx,.13,pz-.51*dz],.13);
+        beam(shirt,[px+side*.18*dz,.66,pz-side*.18*dx],knee,.106);
+      }
+    }
+  }
+  // Skirt the southern end of the platform to reach the riverside walk.
+  ground(flagstone,46.7,-2,2.1,17,.054);
+  ground(flagstone,26,6.2,42,2.3,.053);
+  label('PRINSEP GHAT   /   STATION',30,2.7,3.6,4,.53,Math.PI/2);
+  for(const z of [1.7,5.5])cylinder(iron,30,1.36,z,.09,2.72);
   for(let zz=-48;zz<1.1;zz+=4.85){
     for(const xx of [3.37,18.35]){
       if(Math.abs(zz-cz)<14.8) continue;

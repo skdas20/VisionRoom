@@ -18,9 +18,9 @@ import { addChowringhee,addFloatel,cityPlaceViews } from './city-places.js';
 
 const views = {
   ...cityPlaceViews,
-  ghats:{eye:[1.9,2.12,-15.5],target:[.7,1.9,-1],walk:[1.9,1.71,-15.5,-.12,1,.012],
-    pavilion:{eye:[-1,2.8,-35],target:[11,3,-19],walk:[-.91,1.72,-36.45,.59,.81,.16]},
-    inside:{eye:[-4.1,2.2,-8],target:[-50,6,47],walk:[-4.8,1.93,-8.36,-.81,.84,.13]}},
+  ghats:{eye:[90,2,-5],target:[52,10,-5],walk:[90,1.7,-5,-1,0,.24],
+    promenade:{eye:[1.9,2.12,-15.5],target:[.7,1.9,-1],walk:[1.9,1.71,-15.5,-.12,1,.012]},
+    inside:{eye:[-4.1,2.2,-8],target:[-50,13,-28],walk:[-4.8,1.93,-8.36,-1,-.44,.21]}},
   babughat:{eye:[.1,2.95,-44],target:[8.33,3.28,-56],walk:[.65,1.72,-44.45,.66,-.77,.12]},
   mansion: {
     eye:[76,6.25,55],target:[65,5.75,29],walk:[65,1.7,49,0,-1],
@@ -501,7 +501,7 @@ export function createCity(container, {
     const inBuilding = (pos.x > 45 && pos.x < 84 && pos.z > 7 && pos.z < 34) ||
       (pos.x > 55 && pos.x < 95 && pos.z > -61 && pos.z < -39);
     const bank=pos.z>-16.5 && pos.z<32.5 && pos.x<-2.8;
-    const pavilion=Math.abs(pos.z+19.4)<13.3 && Math.abs(pos.x-11.7)<4.48;
+    const pavilion=Math.abs(pos.z+10)<13.3 && Math.abs(pos.x-52)<4.48;
     let elevation=pavilion ? .315 : 0;
     if(bank)elevation=pos.x>=-5.8 ? .30 : .21-.09*Math.floor((-pos.x-5.8)/.83);
     pos.y = T.MathUtils.lerp(pos.y, platform ? 1.72+platform : inBuilding ? 1.97 : 1.7+elevation, Math.min(1, dt * 12));
@@ -697,7 +697,7 @@ export function createCity(container, {
       activeWorld.fog.density=clearFog.get(activeWorld)*(1+exteriorRain*.31);
       landmark.weather.update(wetness,elapsed);
     } else worldData.weather.update(wetness,elapsed);
-    world.fog.density=(location==='tower' && indoors ? .0037 : location==='maidan' ? .011 : .0085)*(1+exteriorRain*.25);
+    world.fog.density=(location==='tower' && indoors ? .0037 : location==='maidan' ? .011 : location==='ghats' ? .0058 : .0085)*(1+exteriorRain*.25);
     const exposureTarget=(visionProtected?1.29:1.19)-wetness*.102;
     exposure+=(exposureTarget-exposure)*(1-Math.exp(-dt*1.6));
     renderer.toneMappingExposure=exposure;
@@ -928,6 +928,7 @@ function buildCity(scene) {
       diffuseColor.rgb*=mix(grassMix,vec3(1.31,1.11,.87),max(patches*.79,track));
     `);
   };
+  ground(repeated(0x848556,grassMap,18,16),71,-11,48,36,.039);
   ground(field,119,0,45,127,.031);
 
   for (let z=-140;z<142;z+=6) {
@@ -1030,7 +1031,7 @@ function buildCity(scene) {
   const promenade=buildPromenade({box,cylinder,beam,stamp,mesh,sphere,ground,material,registerLight,
     contact:groundContact,bounds,glowMat,scene});
   const ghatCovered=addGhatArchitecture({box,cylinder,sphere,beam,mesh,ground,label,material,registerLight,tree,bounds,
-    iron,trim,stone,brass,bulb,timber});
+    iron,trim,stone,brass,bulb,timber,glowMat,glows});
   const rainGarden=addRainGarden(scene,{x:5.1,z:-5.3,lampX:-.92,lampZ:-11.15,lookX:-.89,lookZ:-.456,
     seed:17033,registerLight:(x,y,z,power,color)=>registerLight(x,y,z,power*.45,color)});
   bounds(5.1,-5.3,.87,.90);
@@ -1502,7 +1503,7 @@ function buildCity(scene) {
   }
 
   addWaterfront({box,beam,cylinder,sphere,column,lamp,label,arch,windowFrame,material,
-    stone,trim,brass,iron,timber,rust,concrete,warmGlass,glass,bulb,walls,rng,stoneMap,stoneBump,brickMap,brickBump});
+    glowMat,glows,stone,trim,brass,iron,timber,rust,concrete,warmGlass,glass,bulb,walls,rng,stoneMap,stoneBump,brickMap,brickBump});
   label('PRINSEP GHAT',28.86,3.46,-22,5.04,.68,-Math.PI/2);
   const train=makeTrain(scene,railRoute,{map:stoneMap,bumpMap:stoneBump,bumpScale:.042});
   function stationCovered(x,z,y) {

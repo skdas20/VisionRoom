@@ -1,5 +1,5 @@
 const locations={
-  ghats:[35,67,'river'],babughat:[33,39,'river'],floatel:[32,46,'river'],railway:[37,29,'river'],
+  ghats:[38,67,'river'],babughat:[33,39,'river'],floatel:[32,46,'river'],railway:[34,58,'river'],
   mansion:[55,20,'heritage'],victoria:[51,69,'heritage'],museum:[56,49,'heritage'],
   maidan:[43,75,'heritage'],redroad:[46,58,'heritage'],tower:[65,66,'heritage'],
   kumartuli:[47,13,'streets'],parkstreet:[66,52,'streets'],puja:[65,34,'streets'],
@@ -52,7 +52,7 @@ function drawMap(canvas) {
   track('M 31 5 C 36 16 35 24 33 30 S 27 42 37 66 C 38 76 33 86 27 98','#7cc0d0aa',.44,[1.6,1.4]);
   track('M 42 75 L 57 69 L 64 70 Q 69 71 75 75 Q 89 77 89 66 L 87 28','#a7b5ebbd',.66);
   track('M 41 58 Q 55 57 72 50 L 86 46 M 48 13 Q 58 23 58 54 L 60 68','#dfc18a79',.47);
-  track('M 15 29 L 33 27 M 16 65 L 36 63','#bdc0a982',.73);
+  track('M 15 29 L 33 27 M 16 61 L 39 70','#bdc0a982',.73);
   ctx.fillStyle='#89a4aa';
   ctx.font='2.4px Georgia';
   ctx.save();ctx.translate(16,45);ctx.rotate(-1.21);

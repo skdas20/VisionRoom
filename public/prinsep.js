@@ -157,7 +157,7 @@ export function buildPromenade(k){
 
   // Short planted beds and openings between the path, river and memorial.
   const hedge=material(0x38532c);
-  for(const [x,a,b] of [[4.85,-16,-7],[4.85,-3,3],[4.85,6,28],[-.88,-17,-12],[-.88,1,6],[-.88,12,21],[-.88,24,29]]){
+  for(const [x,a,b] of [[4.85,-16,-7],[4.85,-3,3],[4.85,7.55,28],[-.88,-17,-12],[-.88,1,6],[-.88,12,21],[-.88,24,29]]){
     box(hedge,x,.31,(a+b)/2,.71,.53,b-a);
     box(stone,x+(x>0?-.45:.45),.095,(a+b)/2,.096,.115,b-a);
     bounds(x,(a+b)/2,.69,b-a);
@@ -213,7 +213,7 @@ export function buildPromenade(k){
   frond.setAttribute('position',new T.Float32BufferAttribute(blades,3));
   frond.computeVertexNormals();
   const palm=material(0x59703b,{side:T.DoubleSide,roughness:.8});
-  for(const [x,z,h] of [[-.76,-2.55,5.27],[4.83,6.24,5.84],[-.82,14.07,5.09],[4.91,19,5.25]]){
+  for(const [x,z,h] of [[-.76,-2.55,5.27],[4.83,9.95,5.84],[-.82,14.07,5.09],[4.91,19,5.25]]){
     branch([x,.03,z],[x-.51,h*.58,z],.29);
     branch([x-.51,h*.58,z],[x-.83,h,z+.18],.25);
     for(let i=0;i<19;i++)stamp(frond,palm,x-.83,h,z+.18,1,1,1,0,i*2.4,(i%6)*.24-.45);

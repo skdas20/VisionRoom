@@ -81,29 +81,38 @@ export function addWaterfront(details) {
   for(let x=1.45;x<4.32;x+=.20) cylinder(iron,x,1.86,125,.046,2.43);
   label('RIVERSIDE GATE',2.8,3,125.33,3.14,.45);
 
-  // Vidyasagar Setu, seen looking south from the steps.
-  const stays=material(0x69727b,{metalness:.39,roughness:.5});
-  const pier=material(0x939798,{roughness:.77});
-  for(const x of [-101,-19]){
-    box(pier,x,1,53.5,4.65,3,13.6);
-    for(const z of [49,58]){
-      box(pier,x,13.2,z,1.52,27.8,1.37);
-      box(cap,x,26.91,z,1.61,.42,1.43);
-      for(let i=0;i<16;i++)for(const sign of [-1,1]){
-        const end=x+sign*(39.8-2.02*i);
-        beam(stays,[x,25.57-i*.50,z],[end,6.73,z],.073);
+  // Setu local coordinates along the diagonal river crossing and across its deck.
+  const angle=.51,c=Math.cos(angle),s=Math.sin(angle);
+  const point=(u,y,v)=>[-28+c*u-s*v,y,-10+s*u+c*v];
+  const block=(m,u,y,v,w,h,d)=>box(m,...point(u,y,v),w,h,d,-angle);
+  const stays=material(0x343643,{metalness:.39,roughness:.5});
+  const pier=material(0x91867b,{roughness:.77});
+  for(const u of [-99,0]){
+    block(pier,u,1,0,6,4,21);
+    for(const v of [-8,8]){
+      block(pier,u,35,v,2.8,70,2.2);
+      block(cap,u,70,v,2.9,.55,2.35);
+      for(let i=0;i<17;i++)for(const sign of [-1,1]){
+        const length=(sign>0&&u===0)?104:49;
+        beam(stays,point(u,69-i*1.3,v),point(u+sign*length*(1-i*.05),18,v),.159);
       }
     }
-    for(const h of [5.18,21.62])box(pier,x,h,53.5,1.44,1.13,10.2);
+    for(const h of [15,56])block(pier,u,h,0,2.6,3,17);
   }
-  box(cap,-59,6.14,53.5,181,1.06,10.55);
-  for(const z of [48.18,58.82]){
-    box(trim,-59,6.49,z,181,.22,.16);
-    box(iron,-59,7.26,z,181,.072,.07);
-    for(let x=-149;x<31;x+=2.4)box(iron,x,6.92,z,.06,.67,.066);
-    for(let x=-144;x<31;x+=6.3){
-      cylinder(iron,x,7.67,z,.072,2.15);
-      sphere(bulb,x,8.76,z,.124,.087,.124);
+  block(cap,-14,16.8,0,272,2.4,17);
+  for(const v of [-8.5,8.5]){
+    block(trim,-14,18,v,272,.26,.2);
+    block(iron,-14,19,v,272,.1,.1);
+    for(let u=-150;u<122;u+=2)block(iron,u,18.5,v,.08,1,.08);
+    for(let u=-149;u<122;u+=9){
+      cylinder(iron,...point(u,20,v),.13,4);
+      for(const side of [-1,1]){
+        const tip=point(u+side,22.5,v);
+        beam(iron,point(u,21.5,v),tip,.1);
+        sphere(bulb,...tip,.22,.13,.22);
+        const glow=new T.Sprite(details.glowMat);
+        glow.position.set(...tip);glow.scale.setScalar(4);details.glows.add(glow);
+      }
     }
   }
 
