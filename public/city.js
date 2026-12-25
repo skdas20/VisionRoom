@@ -18,7 +18,7 @@ import { addChowringhee,addFloatel,cityPlaceViews } from './city-places.js';
 
 const views = {
   ...cityPlaceViews,
-  ghats:{eye:[90,2,-5],target:[52,10,-5],walk:[90,1.7,-5,-1,0,.24],
+  ghats:{eye:[90,2,-5],target:[52,10,-5],walk:[90,1.7,-10,-1,0,.24],
     promenade:{eye:[1.9,2.12,-15.5],target:[.7,1.9,-1],walk:[1.9,1.71,-15.5,-.12,1,.012]},
     inside:{eye:[-4.1,2.2,-8],target:[-50,13,-28],walk:[-4.8,1.93,-8.36,-1,-.44,.21]}},
   babughat:{eye:[.1,2.95,-44],target:[8.33,3.28,-56],walk:[.65,1.72,-44.45,.66,-.77,.12]},
@@ -185,6 +185,7 @@ export function createCity(container, {
         worldData = buildCity(world);
         train = worldData.train;
       }
+      worldData.museum.visible=id==='museum';
       if(id==='railway') {
         railStop=typeof inside==='string' && train.platform(inside) ? inside : 'prinsep';
         if(enteringRailway)train.approach(railStop);
@@ -468,7 +469,10 @@ export function createCity(container, {
     if(landmark?.drive && !landmark.walk(x,z,indoors,landmark.drive.parked)) return false;
     const [left, right, far, near] = landmark?.limits ?? [-6.4,157,-157,193];
     if (x < left || x > right || z < far || z > near) return false;
-    return !(landmark?.solid ?? worldData.solid).some(b => x > b[0] - .28 && x < b[1] + .28 && z > b[2] - .28 && z < b[3] + .28);
+    const intersects=b=>x>b[0]-.28 && x<b[1]+.28 && z>b[2]-.28 && z<b[3]+.28;
+    if(!landmark && worldData.museum.visible && worldData.museumWalls.some(intersects))return false;
+    if(!landmark && worldData.crossing.blocked(camera.position.x,x,z))return false;
+    return !(landmark?.solid ?? worldData.solid).some(intersects);
   }
 
   function move(dt) {
@@ -497,9 +501,9 @@ export function createCity(container, {
       return;
     }
     if (landmark) return;
-    const platform = train.platformHeight(pos.x,pos.z);
+    const platform = worldData.crossing.height(pos.x,pos.z) ?? train.platformHeight(pos.x,pos.z);
     const inBuilding = (pos.x > 45 && pos.x < 84 && pos.z > 7 && pos.z < 34) ||
-      (pos.x > 55 && pos.x < 95 && pos.z > -61 && pos.z < -39);
+      (location==='museum' && pos.x > 55 && pos.x < 95 && pos.z > -61 && pos.z < -39);
     const bank=pos.z>-16.5 && pos.z<32.5 && pos.x<-2.8;
     const pavilion=Math.abs(pos.z+10)<13.3 && Math.abs(pos.x-52)<4.48;
     let elevation=pavilion ? .315 : 0;
@@ -805,6 +809,9 @@ function buildCity(scene) {
   const solid = [];
   const bounds = (x, z, w, d) => solid.push([x-w/2, x+w/2, z-d/2, z+d/2]);
   const staticBatches = new Map();
+  const museum=new T.Group();
+  scene.add(museum);
+  let district=scene;
   const dummy = new T.Object3D();
   const axis = new T.Vector3(0, 1, 0);
   const boxGeo = new T.BoxGeometry();
@@ -846,8 +853,8 @@ function buildCity(scene) {
   const moon = new T.MeshBasicMaterial({ color: 0xd8dbe0, fog: false });
 
   function stamp(geo, mat, x,y,z, sx,sy,sz, rx=0, ry=0, rz=0, quaternion=null) {
-    const key = geo.id + '/' + mat.id;
-    if (!staticBatches.has(key)) staticBatches.set(key, { geo, mat, matrices: [] });
+    const key = district.id + '/' + geo.id + '/' + mat.id;
+    if (!staticBatches.has(key)) staticBatches.set(key, { geo, mat, district, matrices: [] });
     dummy.position.set(x,y,z);
     dummy.scale.set(sx,sy,sz);
     if (quaternion) dummy.quaternion.copy(quaternion);
@@ -865,7 +872,7 @@ function buildCity(scene) {
     stamp(boxGeo,mat,mid.x,mid.y,mid.z,width,delta.length(),width,0,0,0,
       new T.Quaternion().setFromUnitVectors(axis, delta.normalize()));
   }
-  function mesh(geometry, mat,x,y,z, target = scene) {
+  function mesh(geometry, mat,x,y,z, target = district) {
     const model = new T.Mesh(geometry, mat);
     model.position.set(x,y,z);
     target.add(model);
@@ -969,12 +976,12 @@ function buildCity(scene) {
   });
   scene.add(glows);
   function registerLight(x,y,z,intensity,color=0xffaa62) {
-    const source={position:new T.Vector3(x,y,z),intensity,color,distance:0};
+    const source={position:new T.Vector3(x,y,z),intensity,color,district,distance:0};
     lightPositions.push(source);
     return source;
   }
   function lightNear(cameraPosition) {
-    for (const source of lightPositions) source.distance=source.position.distanceToSquared(cameraPosition);
+    for (const source of lightPositions) source.distance=!source.district.visible?Infinity:source.position.distanceToSquared(cameraPosition);
     lightPositions.sort((a,b)=>a.distance-b.distance);
     for (const [i,light] of lightPool.entries()) {
       const source=lightPositions[i];
@@ -992,7 +999,7 @@ function buildCity(scene) {
     const glow = new T.Sprite(glowMat);
     glow.scale.set(1.85,1.85,1);
     glow.position.set(x,y+3.42,z);
-    glows.add(glow);
+    (district===museum?museum:glows).add(glow);
     if (light) registerLight(x,y+3.24,z,29);
   }
   function label(message,x,y,z,w,h,yaw=0) {
@@ -1030,7 +1037,7 @@ function buildCity(scene) {
   }
   const promenade=buildPromenade({box,cylinder,beam,stamp,mesh,sphere,ground,material,registerLight,
     contact:groundContact,bounds,glowMat,scene});
-  const ghatCovered=addGhatArchitecture({box,cylinder,sphere,beam,mesh,ground,label,material,registerLight,tree,bounds,
+  const {ghatCovered,crossing}=addGhatArchitecture({box,cylinder,sphere,beam,mesh,ground,label,material,registerLight,tree,bounds,
     iron,trim,stone,brass,bulb,timber,glowMat,glows});
   const rainGarden=addRainGarden(scene,{x:5.1,z:-5.3,lampX:-.92,lampZ:-11.15,lookX:-.89,lookZ:-.456,
     seed:17033,registerLight:(x,y,z,power,color)=>registerLight(x,y,z,power*.45,color)});
@@ -1346,7 +1353,11 @@ function buildCity(scene) {
   }
   const rajbari=addRajbari({box,sphere,cylinder,beam,mesh,ground,bounds,arch,column,lamp,label,scene,
     material,iron,trim,stone,warmGlass,brass,bulb,glowMat,glows,registerLight});
+  district=museum;
+  const startMuseum=solid.length;
   addMuseum(75,-50,39,22);
+  const museumWalls=solid.splice(startMuseum);
+  district=scene;
   const placeKit={box,stamp,sphere,cylinder,beam,mesh,ground,bounds,material,registerLight,label,scene,rng};
   const tower=addChowringhee(placeKit);
   const floatel=addFloatel(placeKit);
@@ -1381,8 +1392,8 @@ function buildCity(scene) {
     }
     return posture;
   }
+  museum.add(watchman(83,-33.2,-1.2));
   watchman(68.8,39.2,.48);
-  watchman(83,-33.2,-1.2);
   watchman(15.63,-32.5,-.67);
   watchman(14.6,-1.8,.40);
   watchman(13.81,-50.86,-.66);
@@ -1497,6 +1508,7 @@ function buildCity(scene) {
     lamp(28.94,z+.67,.64,z===-15);
   }
   for (let z=-45;z<-1;z+=8) {
+    if(Math.abs(z+10)<4)continue;
     box(timber,28.45,1.17,z,.6,.11,2.05);
     box(iron,28.4,.91,z,.44,.5,.1);
     box(timber,28.7,1.5,z,.11,.35,2.05);
@@ -1558,12 +1570,12 @@ function buildCity(scene) {
     bridge: makeRiverBoat(scene,'bridge',{iron,timber,trim,brass,bulb,glowMat,waterline}),
     ferry: makeRiverBoat(scene,'ferry',{iron,timber,trim,brass,bulb,glowMat,waterline}),
   };
-  for(const {geo,mat,matrices} of staticBatches.values()) {
+  for(const {geo,mat,matrices,district} of staticBatches.values()) {
     const objects = new T.InstancedMesh(geo,mat,matrices.length);
     matrices.forEach((matrix,i)=>objects.setMatrixAt(i,matrix));
     objects.castShadow=mat.isMeshStandardMaterial && (geo===boxGeo || geo===cylinderGeo || geo===leafCards);
     objects.receiveShadow = mat.isMeshStandardMaterial;
-    scene.add(objects);
+    district.add(objects);
   }
   function animate(seconds,dt,onSwing) {
     promenade.animate(seconds);
@@ -1572,6 +1584,7 @@ function buildCity(scene) {
     tower.animate(seconds,onSwing);
     water.uniforms.uTime.value=seconds;
     train.animate(dt,seconds);
+    crossing.update(train,dt);
     fly(seconds);
     animateTraffic(seconds);
     rajbari.animate(seconds,dt);
@@ -1583,7 +1596,7 @@ function buildCity(scene) {
   groundContact.attach(scene);
   return {
     ripple(x,z){water.uniforms.ripple.value.set(x,z,water.uniforms.uTime.value);},
-    ghatParts:[...rainGarden.parts,...promenade.parts],lamps, benches, animate, solid, train, weather, lightNear, tower, floatel, rajbari, rainGarden, ghatCovered, stationCovered, boats:riverBoats,
+    museum,museumWalls,crossing,ghatParts:[...rainGarden.parts,...promenade.parts],lamps, benches, animate, solid, train, weather, lightNear, tower, floatel, rajbari, rainGarden, ghatCovered, stationCovered, boats:riverBoats,
     setRain(amount,shower) {
       water.uniforms.uRain.value=shower;
       train.setRain(amount);

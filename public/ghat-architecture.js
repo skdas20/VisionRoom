@@ -141,30 +141,55 @@ export function addGhatArchitecture(k) {
   for(const z of [-29,6])for(const x of [42,46])tree(x,z,1.24);
   for(const x of [60,66,72,78,84])tree(x,5.8,1.06);
   for(const x of [41,47,53])tree(x,-25.8,1.55);
-  // Small groups sitting on the grass either side of the central aisle.
-  const hair=material(0x221c1a),skin=material(0x935839);
-  const shirts=[0x882e28,0x284153,0xe5af47,0xede1c3].map(color=>material(color));
-  for(const [x,z,count] of [[61,-16,3],[59,-5,4],[65,-12,2],[62,1,3]]){
-    for(let i=0;i<count;i++){
-      const a=i*2*Math.PI/count+.42,dx=Math.cos(a),dz=Math.sin(a);
-      const px=x+dx*.88,pz=z+dz*.88;
-      const shirt=shirts[(x+i)%4];
-      sphere(shirt,px,.42,pz,.215,.37,.215);
-      sphere(skin,px,.89,pz,.13,.17,.13);
-      sphere(hair,px+.03*dx,.96,pz+.03*dz,.142,.123,.142);
-      for(const side of [-1,1]){
-        const knee=[px-.34*dx+side*.24*dz,.21,pz-.34*dz-side*.24*dx];
-        beam(iron,[px,.17,pz],knee,.16);
-        beam(iron,knee,[px-.51*dx,.13,pz-.51*dz],.13);
-        beam(shirt,[px+side*.18*dz,.66,pz-side*.18*dx],knee,.106);
+  // White ironwork on a low masonry plinth. Leave both axial gates open.
+  const white=material(0xfafafa,{roughness:.48,metalness:.12});
+  function grille(x,z,dx,dz){
+    const length=Math.hypot(dx,dz),n=Math.ceil(length/2.1);
+    const at=(t,y)=>[x+dx*t,y,z+dz*t];
+    bounds(x+dx/2,z+dz/2,Math.abs(dx)+.16,Math.abs(dz)+.16);
+    for(const y of [.13,.36,1.02,1.14])
+      beam(y===.13?carved:white,at(0,y),at(1,y),y===.13?.23:.044);
+    for(let i=0;i<=n;i++){
+      cylinder(white,...at(i/n,.68),.104,1.26);
+      sphere(white,...at(i/n,1.33),.087,.106,.087);
+      if(i===n)break;
+      for(let j=1;j<11;j++){
+        const t=(i+j/11)/n;
+        cylinder(white,...at(t,.72),.032,1.02);
+        sphere(white,...at(t,1.24),.036,.066,.036);
       }
     }
   }
-  // Skirt the southern end of the platform to reach the riverside walk.
-  ground(flagstone,46.7,-2,2.1,17,.054);
-  ground(flagstone,26,6.2,42,2.3,.053);
-  label('PRINSEP GHAT   /   STATION',30,2.7,3.6,4,.53,Math.PI/2);
-  for(const z of [1.7,5.5])cylinder(iron,30,1.36,z,.09,2.72);
+  for(const side of [-1,1]){
+    grille(cx-7,cz+side*15,14,0);
+    for(const end of [-1,1]){
+      const x=cx+side*7,z=cz+end*1.95;
+      grille(x,z,0,end*13.05);
+      box(creamy,x,.81,z,.45,1.58,.45);
+      box(carved,x,1.61,z,.55,.13,.55);
+      sphere(white,x,1.82,z,.17,.18,.17);
+    }
+  }
+  ground(flagstone,64,cz,15,3.55,.055);
+  ground(flagstone,38.2,cz,15,3.55,.056);
+  // Station arch, platform steps and the south exit.
+  for(const [a,b] of [[-46.9,-12],[-8,.9]])bounds(30,(a+b)/2,.25,b-a);
+  for(const z of [-12,-8]){
+    box(creamy,30,1.98,z,.58,3.94,.46);
+    box(carved,30,3.98,z,.76,.18,.64);
+  }
+  box(iron,30,3.52,-10,.64,.82,4.5);
+  label('PRINSEP GHAT   •   PPGT',30.33,3.52,-10,4.4,.72,Math.PI/2);
+  label('←  RIVER WALK',29.66,3.52,-10,4.2,.68,-Math.PI/2);
+  for(let i=0;i<4;i++){
+    const h=.61-i*.15;
+    box(stoneDark,30.1+i*.38,h/2,cz,.39,h,3.56);
+    box(stoneDark,26,h/2,4.68+i*.35,3.4,h,.36);
+  }
+  ground(flagstone,15.35,6.2,20.9,2.24,.056);
+  for(const x of [24.3,27.7])cylinder(iron,x,1.52,4.42,.09,3);
+  label('HOOGHLY   •   RIVER WALK   →',26,2.82,4.4,3.55,.53,Math.PI);
+  const crossing=railCrossing(k,white);
   for(let zz=-48;zz<1.1;zz+=4.85){
     for(const xx of [3.37,18.35]){
       if(Math.abs(zz-cz)<14.8) continue;
@@ -222,6 +247,47 @@ export function addGhatArchitecture(k) {
     beam(iron,[-2.95,.925,gateZ+dz],[-5.7,.60,gateZ+dz],.050);
     registerLight(gateX-4.0,2.04,gateZ+dz,24,0xffbf7a);
   }
-  return (x,z,y)=>(y<5.32 && Math.abs(x-cx)<4.23 && Math.abs(z-cz)<13.25) ||
+  const ghatCovered=(x,z,y)=>(y<5.32 && Math.abs(x-cx)<4.23 && Math.abs(z-cz)<13.25) ||
     (y<4.3 && Math.abs(x-gateX)<6.18 && Math.abs(z-gateZ)<3.50);
+  return {ghatCovered,crossing};
+}
+
+// The crossing lies beyond the stopping train's leading coach.
+function railCrossing({box,iron,timber,cylinder,mesh,bounds},white){
+  const center=new T.Vector3(21,0,6.2);
+  const signal=new T.MeshBasicMaterial({color:0x65ff9b});
+  const red=new T.MeshStandardMaterial({color:0xb72923});
+  const gates=[];
+  for(const side of [-1,1]){
+    const x=21+side*2.35;
+    for(const offset of [-1.27,1.27]){
+      cylinder(iron,x,.8,6.2+offset,.12,1.6);
+      bounds(x,6.2+offset,.15,.15);
+    }
+    mesh(new T.SphereGeometry(.13,10,8),signal,x,1.62,4.93);
+    const pivot=mesh(new T.BoxGeometry(.2,.2,.2),iron,x,1,4.93);
+    for(let i=0;i<8;i++)mesh(new T.BoxGeometry(.08,.1,.30),i%2?red:white,0,0,.15+i*.3,pivot);
+    gates.push(pivot);
+    box(timber,21+side*1.48,.17,6.2,1.16,.18,2.24);
+  }
+  box(timber,21,.17,6.2,1.46,.18,2.24);
+  let closed=false;
+  return {
+    update(train,dt){
+      const coach=train.nearest(center);
+      closed=Math.abs(coach.x-21)<3 && coach.z>-4 && coach.z<15;
+      signal.color.setHex(closed?0xff2415:0x65ff9b);
+      for(const gate of gates)gate.rotation.x=T.MathUtils.damp(gate.rotation.x,closed?0:-1.5,8,dt);
+    },
+    blocked(from,x,z){
+      if(Math.abs(z-6.2)>1.3 || (!closed && gates[0].rotation.x<-1.2))return false;
+      return Math.abs(x-21)<2.55 && Math.abs(from-21)>=2.55;
+    },
+    height(x,z){
+      if(x>=22.65 && x<=29.94 && z>=-48.5 && z<=4.5)return .61;
+      if(Math.abs(z+10)<1.8 && x>29.94 && x<31.5)return .61*(31.5-x)/1.56;
+      if(Math.abs(x-26)<1.7 && z>4.5 && z<5.9)return .61*(5.9-z)/1.4;
+      if(Math.abs(z-6.2)<1.12 && Math.abs(x-21)<2.06)return .26;
+    }
+  };
 }

@@ -118,11 +118,14 @@ export function addWaterfront(details) {
 
   // Corrugated platform roof, waiting room, fixtures and catenary.
   const zStart=-47, zEnd=3;
-  box(bricks,30.04,1.89,-23,.24,2.65,47.8);
-  box(trim,29.86,.71,-23,.31,.25,47.85);
+  for(const [a,b] of [[-46.9,-12],[-8,.9]]){
+    box(bricks,30.04,1.89,(a+b)/2,.24,2.65,b-a);
+    box(trim,29.86,.71,(a+b)/2,.31,.25,b-a);
+  }
   for(let z=zStart+.55;z<zEnd;z+=.37) box(roof,26.84,4.79-(z%4===0?.012:0),z,6.9,.042,.105);
   for(let z=zStart+3;z<zEnd;z+=6.65) {
     box(trim,29.88,2.05,z,.26,3.02,.27);
+    if(Math.abs(z+1.63+10)<2.9)continue;
     box(warmGlass,29.9,2.15,z+1.63,.12,1.17,1.67);
     for (const f of [-.51,0,.51]) box(iron,29.77,2.15,z+1.63+f,.105,1.17,.055);
     beam(iron,[28.98,3.71,z],[24.01,4.59,z],.11);
